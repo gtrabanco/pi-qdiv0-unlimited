@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.6] - 2026-12-21
+
+### Fixed
+
+- Move typebox to peerDependencies with a * range: it is host-provided by pi (pi-ai/pi-coding-agent depend on it), and a declared dependency installed a duplicate copy that can bypass the extension loader (pi loader warning at startup).
+
 ## [1.10.5] - 2026-12-20
 
 ### Added

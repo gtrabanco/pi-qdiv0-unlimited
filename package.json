@@ -1,69 +1,69 @@
 {
-	"name": "pi-qdiv0-unlimited",
-	"version": "1.10.5",
-	"description": "QDivZero (api.qdiv0.com) unlimited-tier model provider for pi — measured live catalog of the unlimited-tier models, short ids via virtual models, AI Credits reporting, paranoid mode and platform tools",
-	"keywords": [
-		"pi",
-		"pi-package",
-		"pi-extension",
-		"provider",
-		"ai",
-		"ai-provider",
-		"llm",
-		"qdiv0",
-		"unlimited",
-		"openai-compatible",
-		"ai-model"
-	],
-	"type": "module",
-	"main": "./src/index.ts",
-	"pi": {
-		"extensions": [
-			"./src/index.ts"
-		],
-		"changelogPath": "CHANGELOG.md"
-	},
-	"files": [
-		"src/",
-		"scripts/",
-		"README.md",
-		"README.es.md",
-		"CONTRIBUTING.md",
-		"AGENTS.md",
-		"LICENSE"
-	],
-	"scripts": {
-		"generate-models": "bun run scripts/generate-models.ts",
-		"prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
-		"test": "bun test",
-		"typecheck": "bunx tsc --noEmit --incremental",
-		"typecheck:full": "bunx tsc --noEmit",
-		"typecheck:clean": "rm -f tsconfig.tsbuildinfo && bunx tsc --noEmit",
-		"check": "bun check",
-		"fmt": "bun fmt",
-		"fmt:check": "bun fmt --check",
-		"changeset": "bun run scripts/add-changeset.ts",
-		"release": "bun run scripts/release.ts",
-		"check-pi-sdk-versions": "node scripts/check-pi-sdk-versions.mjs --report"
-	},
-	"peerDependencies": {
-		"@earendil-works/pi-ai": "^1.4.0",
-		"@earendil-works/pi-coding-agent": "^1.4.0",
-		"typebox": "*"
-	},
-	"devDependencies": {
-		"@earendil-works/pi-ai": "1.11.0",
-		"@earendil-works/pi-coding-agent": "1.11.0",
-		"@types/bun": "1.4",
-		"typescript": "7"
-	},
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/gtrabanco/pi-qdiv0-unlimited.git"
-	},
-	"bugs": {
-		"url": "https://github.com/gtrabanco/pi-qdiv0-unlimited/issues"
-	},
-	"homepage": "https://github.com/gtrabanco/pi-qdiv0-unlimited#readme"
+  "name": "pi-qdiv0-unlimited",
+  "version": "1.11.0",
+  "description": "QDivZero (api.qdiv0.com) unlimited-tier model provider for pi — measured live catalog of the unlimited-tier models, short ids via virtual models, AI Credits reporting, paranoid mode and platform tools",
+  "keywords": [
+    "pi",
+    "pi-package",
+    "pi-extension",
+    "provider",
+    "ai",
+    "ai-provider",
+    "llm",
+    "qdiv0",
+    "unlimited",
+    "openai-compatible",
+    "ai-model"
+  ],
+  "type": "module",
+  "main": "./src/index.ts",
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ],
+    "changelogPath": "CHANGELOG.md"
+  },
+  "files": [
+    "src/",
+    "scripts/",
+    "README.md",
+    "README.es.md",
+    "CONTRIBUTING.md",
+    "AGENTS.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "generate-models": "bun run scripts/generate-models.ts",
+    "prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit --incremental",
+    "typecheck:full": "bunx tsc --noEmit",
+    "typecheck:clean": "rm -f tsconfig.tsbuildinfo && bunx tsc --noEmit",
+    "check": "bun check",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check",
+    "changeset": "bun run scripts/add-changeset.ts",
+    "release": "bun run scripts/release.ts",
+    "check-pi-sdk-versions": "node scripts/check-pi-sdk-versions.mjs --report"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "^1.4.0",
+    "@earendil-works/pi-coding-agent": "^1.4.0",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@types/bun": "1.4",
+    "typescript": "7"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtrabanco/pi-qdiv0-unlimited.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gtrabanco/pi-qdiv0-unlimited/issues"
+  },
+  "homepage": "https://github.com/gtrabanco/pi-qdiv0-unlimited#readme"
 }

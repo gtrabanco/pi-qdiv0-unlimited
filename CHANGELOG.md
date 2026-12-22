@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-22
+
+### Added
+
+- Align with pi 1.11.0: recommend qdiv0/auto as the account default through a configurable defaultModel, restore the qdiv0/auto router registration, explain deferred tools via directCallError, declare the measured classifier image limits (clef-2 32, clef-flash 4), and catalog the Qwen4 Hermes/OpenCode unlimited adapters plus the 2026-12-22 DeepSeek live-row updates. (#9)
+- Catalogue the 2026-12-22 plan additions subscription:thinkingmachines/inkling-2-small (measured battery) and subscription:qwen/qwen4-35-max-context (live row + Qwen4 family contract, re-probe when available), and bound the probe harness requests with a configurable timeout. (#11)
+
+### Fixed
+
+- Move typebox to peerDependencies with a * range: it is host-provided by pi (pi-ai/pi-coding-agent depend on it), and a declared dependency installed a duplicate copy that can bypass the extension loader (pi loader warning at startup).
+- External-verify advisories folded (receipt 2026-12-22): the parameter-discovery harness survives transport failures (timeout/unreachable records status 0 per level/request instead of crashing mid-battery, and the classifier-images sweep stops bisecting on a transport failure — the limit is reported unresolved, never bounded by a bogus cap); the clef classifier notes and README.es decider row now carry the measured 2026-12-22 image-sweep truth (clef-flash 4, clef-2 32) with no surviving "at most four / no image probe" claims. (#12)
+
 ## [1.10.5] - 2026-12-20
 
 ### Added

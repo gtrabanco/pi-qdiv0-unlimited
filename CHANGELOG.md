@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.2] - 2026-12-24
+
+### Fixed
+
+- request-size guard: prune already-answered tool-result media before failing — the 8.0 MB QA-frame wedge (sessions 01a2a8d1/01a2a8b0) now ships after pruning instead of failing forever; user images never pruned; under-limit pass-through byte-identical (#19)
+- Catalog refresh 2026-12-24: GLM 5.4 measured live (full 7-level effort ladder, max_tokens ceiling 262144 accepted, tool calling verified) replacing the 2026-12-17 DECLARED note; deepseek-v4.1-flash-1017 re-read as free (0/0 credits per Mtok, region EU); dated provenance re-reads for the flash-0731 and glm-5.4 credit rates; issue #20 ceiling test now pins glm-5.4 at 262144 (#16)
+
 ## [Unreleased]
 
 ### Fixed

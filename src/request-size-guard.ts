@@ -485,7 +485,8 @@ export function withRequestSizeGuard(
 				let workingBytes = measurePayloadBytes(working);
 				if (workingBytes !== null && workingBytes <= limitBytes) {
 					if (typeof userOnPayload === "function") {
-						return (userOnPayload as (p: unknown, m: unknown) => unknown)(working, model);
+						const next = await (userOnPayload as (p: unknown, m: unknown) => unknown)(working, model);
+						return next === undefined ? working : next;
 					}
 					return working;
 				}
@@ -500,7 +501,8 @@ export function withRequestSizeGuard(
 						workingBytes = measurePayloadBytes(working);
 						if (workingBytes !== null && workingBytes <= limitBytes) {
 							if (typeof userOnPayload === "function") {
-								return (userOnPayload as (p: unknown, m: unknown) => unknown)(working, model);
+								const next = await (userOnPayload as (p: unknown, m: unknown) => unknown)(working, model);
+								return next === undefined ? working : next;
 							}
 							return working;
 						}
@@ -514,7 +516,8 @@ export function withRequestSizeGuard(
 				throw new RequestSizeLimitError(measuredFinal, limitBytes, spill);
 			}
 			if (typeof userOnPayload === "function") {
-				return (userOnPayload as (p: unknown, m: unknown) => unknown)(working, model);
+				const next = await (userOnPayload as (p: unknown, m: unknown) => unknown)(working, model);
+				return next === undefined ? working : next;
 			}
 			return working;
 		};

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.5] - 2026-12-28
+
+### Changed
+
+- Adopt pi-provider-core as the provider nucleus: defense chain, guards, admission, sidecars, overflow classifier, idle watchdog and the debug/settings commands are inherited upstream; this package keeps the measured QDivZero catalog (30 entries), the decision router, the multimodal tools and the credits usage command. Catalog: the -hermes/-opencode LoRA adapters return (measured 2026-12-22). The pi-SDK version CI is retired (pi parity lands upstream). The legacy (name, config) registration fallback is removed — a pi with the Provider overload is required. (#34)
+
+### Fixed
+
+- Preserve the reduced request when an onPayload observer returns no replacement after media pruning.
+
 ## [1.11.4] - 2026-12-25
 
 ### Fixed

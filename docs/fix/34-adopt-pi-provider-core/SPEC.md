@@ -224,6 +224,7 @@ review that pushes the branch, opens/updates PR #35 with `Closes #34`, posts the
 | AC7 | bun run check / typecheck / fmt:check | 0 | all clean, 49/56/56 files | execute-phase |
 | AC8 | rg -o "^#{2,4} " README.md vs README.es.md (diff) | 0 | heading parity holds; changeset .changesets/2026-12-28-breaking-13267dde.md created | execute-phase |
 | PR | gh pr view 35 | 0 | https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35 | execute-phase |
+| P2 | agentic-workflow unit-route 34 | 0 | status: done · route: close-out · next: /audit-pr (docs/fix/README.md row settled to the crate-parsed 3-cell shape) | relay leg 1 |
 
 ## Progress log
 
@@ -239,11 +240,19 @@ review that pushes the branch, opens/updates PR #35 with `Closes #34`, posts the
   frontmatter `ac-hash` frozen, fix index `docs/fix/README.md` created, planning ledgers cut
   (planning-evidence.md / planning-obligations.md), triage block pasted, relay decision
   recorded (D6/D7); next: relay bootstrap + dispatch leg 1.
+- 2026-12-28 05:33 (relay leg 1, P2 close-out) — fix index row settled to the crate-parsed
+  3-cell shape (issue cell `[#34](url)` → `unit-route 34`: status done · route close-out); gate
+  re-run at head: `bun test` 259/0, check/typecheck/fmt clean, `generate-models` timestamp-only,
+  README heading parity holds. Obligations O12 remains open for the fresh-context coherence
+  review + PR-head receipt; next: coherence review leg.
 
 ## Next
 
-Relay bootstrap for `34-adopt-pi-provider-core`, then dispatch leg 1 (P2 close-out) with
-`agentic_workflow_dispatch_relay`; the coherence leg ends the relay with the receipt stage.
+The coherence-review leg (fresh context): re-run each `## Evidence` row at the head, confirm the
+AC section hash is unchanged from triage, write the review verdict block into this doc, then
+run the close-out ladder — push the branch, post `/review-change`'s receipt at the PR head,
+record `Review: receipt current at <40-hex> · pr <url>` on the baton and `runner relay check`
+PASS before `State: Complete`.
 
 ## References
 

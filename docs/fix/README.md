@@ -12,9 +12,9 @@ table — history lives in git log + closed issues.
 
 ## Active
 
-| Folder | Topic | Status | Depends on | Issue |
-| ------ | ----- | ------ | ---------- | ----- |
-| `34-adopt-pi-provider-core` | adopt-pi-provider-core | in-progress | — | #34 |
+| Issue | Topic | Status |
+| ----- | ----- | ------ |
+| [#34](https://github.com/gtrabanco/pi-qdiv0-unlimited/issues/34) | adopt-pi-provider-core | done · [#35](https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35) |
 
 ---
 

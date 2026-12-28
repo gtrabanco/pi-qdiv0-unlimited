@@ -499,3 +499,16 @@
 - **Files:** 124 files
 - **Summary:** Relay 34-adopt-pi-provider-core leg 2 — closed the relay. Fresh-context coherence review over PR #35 (cycle 1 REVIEW-FAIL, 4 findings folded, cycle-2 PASS), close-out ladder complete: receipt current at ff50596, obligations 13/13, relay check PASS (State: Complete), closeout PASS. PR #35 OPEN, awaiting the human merge.
 - **Next:** Owner: /audit-pr 35 then merge PR #35 to close issue #34.
+
+## 2026-12-28T12:53:43Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 17 (`f49c7a8d…bea3b3e0`)
+- **Files:** 125 files
+- **Summary:** Wrap-up for the 34-adopt-pi-provider-core session after the relay closed: only journal commits landed since the 12:47 entry (the 12:47 close committed the session log twice — 27898fb then bea3b3e, a race with the log carrier's own tracking). Forge-verified just now: PR #35 is still OPEN (not merged), head bea3b3e, receipt current, awaiting the owner's merge; the relay packet reads Complete with obligations 13/13 and relay check PASS.
+- **Decisions:** No new substantive work this turn — the entry exists so the session-close gate stays honest rather than padding the journal with invented content.
+- **Next:** Owner action: merge PR #35 (https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35), which closes issue #34; before merging, /audit-pr 35 is the optional merge gate. After the merge the fix-index row drops per docs/fix/README.md conventions.
+
+## 2026-12-28T12:53:46Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 17 (`f49c7a8d…bea3b3e0`)
+- **Files:** 125 files
+- **Summary:** Re-append close: after the two committed log entries (27898fb during a stale-lock race, then bea3b3e as the close-gate re-append), this third invocation's close has nothing new to narrate — the session's substance is fully recorded in the bea3b3e entry: relay leg 2 closed the relay (coherence review cycle 1 FAIL → 4 findings folded → cycle 2 REVIEW-VERDICT PASS; receipt current at ff50596; obligations 13/13; relay check + closeout PASS; PR #35 OPEN awaiting merge).
+- **Next:** Owner: /audit-pr 35 then merge PR #35 to close issue #34.

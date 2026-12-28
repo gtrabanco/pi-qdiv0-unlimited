@@ -187,8 +187,18 @@ jobs:
               echo "::error::el PR de sello (release/stamp-v${STAMPED_VERSION}-${GITHUB_SHA}) no es mergeable (estado ${mergeable}) — la versión v${STAMPED_VERSION} NO está en main; NO se publica. Revisa el PR y re-lanza."
               exit 1
             fi
-            if ! gh pr merge "${PR_URL}" --merge; then
-              echo "::error::no se pudo mergear el PR de sello (release/stamp-v${STAMPED_VERSION}-${GITHUB_SHA}) — la versión v${STAMPED_VERSION} NO está en main; NO se publica desde el working tree. Mergear el PR de sello y re-lanzar."
+            # GitHub's merge API intermittently rejects with "Merge commits
+            # are not allowed on this repository" even when the ruleset allows
+            # the method (runs 52360736723 / 52362147286 died here and the
+            # same retry succeeded seconds later). Retry before giving up:
+            # a one-shot glitch must not kill the release.
+            merged=0
+            for attempt in 1 2 3 4 5; do
+              if gh pr merge "${PR_URL}" --merge; then merged=1; break; fi
+              sleep 5
+            done
+            if [ "$merged" != "1" ]; then
+              echo "::error::no se pudo mergear el PR de sello (release/stamp-v${STAMPED_VERSION}-${GITHUB_SHA}) tras 5 intentos — la versión v${STAMPED_VERSION} NO está en main; NO se publica desde el working tree. Mergear el PR de sello y re-lanzar."
               exit 1
             fi
             # Mark that THIS run stamped main; the publish step reverts the
@@ -252,8 +262,13 @@ jobs:
                 echo "::error::el PR de reversión (release/revert-v${LOCAL_VERSION}-${GITHUB_SHA}) no es mergeable (estado: ${mergeable}) — v${LOCAL_VERSION} quedó estampada en main sin publicación. Revertir a mano."
                 exit 1
               fi
-              if ! gh pr merge "${RV_URL}" --merge; then
-                echo "::error::no se pudo mergear el PR de reversión del sello — v${LOCAL_VERSION} quedó estampada en main sin publicación. Revertir a mano."
+              merged=0
+              for attempt in 1 2 3 4 5; do
+                if gh pr merge "${RV_URL}" --merge; then merged=1; break; fi
+                sleep 5
+              done
+              if [ "$merged" != "1" ]; then
+                echo "::error::no se pudo mergear el PR de reversión del sello tras 5 intentos — v${LOCAL_VERSION} quedó estampada en main sin publicación. Revertir a mano."
                 exit 1
               fi
               echo "::error::publicación fallida y sello de v${LOCAL_VERSION} revertido en main (fragments de vuelta en .changesets/). Re-lanza cuando se corrija la causa."

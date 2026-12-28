@@ -16,7 +16,7 @@ Full policy is in [`AGENTS.md`](AGENTS.md) under *AI-generated content must be s
 ```bash
 bun install
 bun test          # all tests must pass
-bun run typecheck # typecheck must be clean (bunx-resolved tsc)
+bun run typecheck # typecheck must be clean (bun check, incremental)
 ```
 
 The upstream contracts this package must follow live in pi's own docs (`docs/custom-provider.md`, `docs/packages.md` shipped with `@earendil-works/pi-coding-agent`) and in QDivZero's OpenAPI spec (`https://qdiv0.com/openapi.json`). Verify API surfaces against the installed `@earendil-works/pi-ai`/`pi-coding-agent` versions — doc snippets can be stale (see `AGENTS.md` for known corrections).

@@ -67,7 +67,7 @@ export function withQdiv0PlatformFeatures(api: ProviderStreams): ProviderStreams
 	const withFeatures = <TOptions extends object | undefined>(options: TOptions): TOptions => {
 		const headers = resolveParanoidHeaders();
 		const config = resolvePlatformToolConfig();
-		let next = { ...(options ?? {}) } as Record<string, unknown>;
+		const next = { ...(options ?? {}) } as Record<string, unknown>;
 		if (headers)
 			next.headers = { ...(isObject(options) && isObject(options.headers) ? options.headers : {}), ...headers };
 

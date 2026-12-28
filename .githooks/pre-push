@@ -57,7 +57,10 @@ bun run check
 echo "pre-push: bun fmt --check"
 bun run fmt:check
 
-echo "pre-push: bun run typecheck (incremental tsc, full graph)"
+echo "pre-push: bun run lint (errors only)"
+bun run lint --quiet
+
+echo "pre-push: bun run typecheck (incremental bun check, full graph)"
 bun run typecheck
 
 echo "pre-push: OK — gates green"

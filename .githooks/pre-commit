@@ -4,13 +4,16 @@
 #   so the tree ships in the house style (bunfig [fmt]) without touching
 #   unrelated files.
 # - `bun check` is bun's parallel TS checker — same errors tsc reports, ~1 s
-#   on this tree. The full incremental tsc still runs at pre-push.
+#   on this tree. The incremental check (`bun run typecheck`) still runs at pre-push.
 # Escape hatch: git commit --no-verify (never ship failing checks).
 set -e
 cd "$(git rev-parse --show-toplevel)"
 
 echo "pre-commit: bun fmt --staged"
 bun fmt --staged
+
+echo "pre-commit: bun lint --staged"
+bun lint --staged --quiet
 
 echo "pre-commit: bun check"
 bun check

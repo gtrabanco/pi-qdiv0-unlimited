@@ -247,14 +247,14 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
 bun test        # all tests must pass
 bun run check   # fast type check (bun check, ~1 s) — hook gate
 bun run fmt:check  # formatting must be clean (bun fmt, bunfig [fmt])
-bun run typecheck  # full incremental tsc — reflexive typecheck gate
+bun run typecheck  # full incremental bun check — reflexive typecheck gate
 ```
 
 Git hooks (activate per clone with `git config core.hooksPath .githooks`):
 - `.githooks/pre-commit` — `bun fmt --staged` (reformats and re-stages what is
   committed) + `bun check`. Fast; no network.
 - `.githooks/pre-push` — the full gate: catalog regen diff, `bun test`,
-  `bun run check`, `bun run fmt:check` and the incremental tsc
+  `bun run check`, `bun run fmt:check` and the incremental bun check
   (`bun run typecheck`).
 
 Formatter: `bun fmt` with the `[fmt]` block in `bunfig.toml` (hard tabs,

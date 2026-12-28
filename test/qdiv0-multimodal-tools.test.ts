@@ -10,8 +10,8 @@ import { join } from "node:path";
 import { qdiv0MultimodalTools, stagedAttachmentCount, takeStagedAttachments } from "../src/qdiv0-tool-defs.ts";
 import { appendStagedAttachments } from "../src/platform-features.ts";
 
-let outputDir = mkdtempSync(join(tmpdir(), "qdiv0-tools-test-"));
-let tempDir = mkdtempSync(join(tmpdir(), "qdiv0-tools-src-"));
+const outputDir = mkdtempSync(join(tmpdir(), "qdiv0-tools-test-"));
+const tempDir = mkdtempSync(join(tmpdir(), "qdiv0-tools-src-"));
 // The read gate allows files inside the session working directory only; the
 // tests run with that directory as the cwd and restore it afterwards.
 const originalCwd = process.cwd();

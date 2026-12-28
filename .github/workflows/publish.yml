@@ -60,6 +60,9 @@ jobs:
       - name: Formatting check
         run: bun run fmt:check
 
+      - name: Lint (errors only)
+        run: bun run lint --quiet
+
       - name: Typecheck
         run: bun run typecheck
 

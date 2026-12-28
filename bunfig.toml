@@ -8,3 +8,13 @@ preload = ["./test/network-guard.ts", "./test/agent-dir-isolation.ts"]
 # comparison tables); 80 rewrote half the tree.
 useTabs = true
 printWidth = 120
+
+[lint]
+# The linter runs as warnings-only at the gate: 0 errors must exit 0, warnings
+# are advisory (the tree carries measured, intentional `any` probes in
+# bench/ and typed escape hatches in src/). Change a rule to "error" only with
+# a clean pass over the whole tree first.
+
+[lint.rules]
+# "no-console" = "warn"
+# "eqeqeq" = ["error", "smart"]

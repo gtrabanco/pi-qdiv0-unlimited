@@ -34,12 +34,13 @@
 	],
 	"scripts": {
 		"generate-models": "bun run scripts/generate-models.ts",
-		"prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
+		"prepublishOnly": "bun run generate-models && bun test && bun run check",
 		"test": "bun test",
-		"typecheck": "bunx tsc --noEmit --incremental",
-		"typecheck:full": "bunx tsc --noEmit",
-		"typecheck:clean": "rm -f tsconfig.tsbuildinfo && bunx tsc --noEmit",
+		"typecheck": "bun check --incremental",
+		"typecheck:full": "bun check --force",
+		"typecheck:clean": "rm -f .buncheck && bun check",
 		"check": "bun check",
+		"lint": "bun lint",
 		"fmt": "bun fmt",
 		"fmt:check": "bun fmt --check",
 		"changeset": "bun run scripts/add-changeset.ts",
@@ -53,8 +54,7 @@
 	"devDependencies": {
 		"@earendil-works/pi-ai": "1.11.0",
 		"@earendil-works/pi-coding-agent": "1.11.0",
-		"@types/bun": "1.4",
-		"typescript": "7"
+		"@types/bun": "1.4"
 	},
 	"license": "MIT",
 	"repository": {

@@ -79,5 +79,13 @@
   `review-receipt emit` exit 0 with `--scope-base main` (affecting-path manifest recorded, so packet
   commits cannot void it), `review-receipt verify --pr 35` exit 0 current; PR body gains the
   verification-record section; O12 flipped verified → obligations 13/13 PASS; baton
-  `Review: receipt current at 8e0b4f5… · pr <url>`, State: Complete; `relay check` PASS,
+  `Review: receipt current at <head> · pr <url>`, State: Complete; `relay check` PASS,
   `relay closeout` PASS (next: /audit-pr). Handoff: none — the relay is complete.
+- 2026-12-28 — currency repair at the final head: the first receipt (8e0b4f5) went stale when the
+  packet + O12 flip committed after it (docs b7a92a8). The O12 cell flip is an affecting path for the
+  scope manifest (only .agentic-workflow/relays/, docs/LOGS.md etc. are exempt there; the
+  `docs/fix/<unit>/` root is ceremony-bookkeeping for attribution only). Re-verified the delta by
+  hand: planning-obligations.md O12 planned → verified + packet log/status only — check updates, not
+  reviewed behavior; AC hash unchanged; no open BLOCKER/CRITICAL (carrier 0). `review-receipt emit`
+  re-run at b7a92a8 (exit 0, current), then the keystones re-checked: relay check PASS,
+  relay closeout PASS, review-receipt verify exit 0.

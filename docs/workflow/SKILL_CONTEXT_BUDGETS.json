@@ -1,0 +1,7 @@
+{
+  "relays": {
+    "note": "The leg-handover ceiling: a Relay leg reads the charter (goal, pointer-shaped) and the baton (state, leg cursor, phase cursor, pointers and one progress line) before it acts, so those two documents are the handover. The unit doc, the evidence table and the skill references are read on demand, never embedded — the pointer rule is published in skills/unit-lane/references/RELAY.md and this ceiling keeps a live packet from turning the baton into a plan. Declared per the shipped crate manifest's relays row (issue #294 / unit 82); re-base from this project's first real packet budget measurement when one disagrees.",
+    "legHandoverEstimateMax": 1200,
+    "legHandoverLinesMax": 120
+  }
+}

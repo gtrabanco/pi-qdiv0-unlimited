@@ -65,5 +65,8 @@
 	"bugs": {
 		"url": "https://github.com/gtrabanco/pi-qdiv0-unlimited/issues"
 	},
-	"homepage": "https://github.com/gtrabanco/pi-qdiv0-unlimited#readme"
+	"homepage": "https://github.com/gtrabanco/pi-qdiv0-unlimited#readme",
+	"dependencies": {
+		"pi-provider-core": "^1.12.1"
+	}
 }

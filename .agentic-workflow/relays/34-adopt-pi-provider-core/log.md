@@ -37,4 +37,7 @@
   last leg, and this repo carries no `scripts/local-gate.ts`).
 - 2026-12-28 — commit 20cbe67 (docs); branch is 3 commits ahead of origin — push owed by
   the close-out ladder leg. Handoff to leg 2: fresh-context coherence review + receipt.
+- 2026-12-28 — packet commit b4f180e; branch pushed to origin (pre-push typecheck OK);
+  PR #35 head now b4f180e, OPEN, MERGEABLE. `relay check` PASS, `relay budget` PASS
+  (656 est / 36 lines). Handoff: leg 2 (coherence review + close-out ladder).
 

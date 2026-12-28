@@ -26,7 +26,7 @@ import {
 	PROVIDER_ATTRIBUTION_HEADER,
 	providerAttributionEnabled,
 	providerAttributionHeaderValue,
-} from "./attribution.ts";
+} from "pi-provider-core";
 import { QDIV0_API_KEY_ENV, resolveQdiv0ApiKey, tryResolveQdiv0ApiKeyViaRegistry } from "./api-key.ts";
 import { QDIV0_PROVIDER } from "./providers.ts";
 

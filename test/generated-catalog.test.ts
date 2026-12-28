@@ -24,15 +24,17 @@ describe("manual overrides in the generated catalog", () => {
 		// rows too (the embedding/whisper/clef rows are not chat models), so
 		// everything the plan serves appears in the selector. The `public:*`
 		// tier is NOT part of the plan and stays out, except public:clef-2.
-		// The LoRA adapters -hermes/-opencode are excluded by owner decision
-		// (2026-12-17): other agents' specializations have no place in a pi
-		// package — only -pi is catalogued (see PROVIDER_REMOVED_MODEL_IDS).
+		// Issue #34 relaxed the -hermes/-opencode exclusion (2026-12-28): the
+		// package is catalog-only now and both adapters were fully measured on
+		// 2026-12-22, so all three Qwen4 LoRA specializations are catalogued.
 		const ids = [...byId.keys()].sort();
 		expect(ids.filter((id) => id.startsWith("unlimited:"))).toEqual([
 			"unlimited:fusion",
 			"unlimited:qwen/qwen-3.8-27b",
 			"unlimited:qwen/qwen3.6-35b",
 			"unlimited:qwen/qwen4-35b",
+			"unlimited:qwen/qwen4-35b-hermes",
+			"unlimited:qwen/qwen4-35b-opencode",
 			"unlimited:qwen/qwen4-35b-pi",
 			"unlimited:z.ai/glm-5.3-flash",
 		]);

@@ -4,7 +4,8 @@
  * wrong-typed values fall back per-field, the search order is workspace-up
  * then agent dir, and a missing or unparsable file silently yields defaults.
  */
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { activateQdiv0ProfileForTest, deactivateQdiv0ProfileForTest } from "./profile-scope.ts";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +17,9 @@ import {
 	parseQdiv0Config,
 	resolveRouterConfig,
 } from "../src/qdiv0-config.ts";
+
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
 
 describe("parseQdiv0Config", () => {
 	test("an empty object parses to an empty config", () => {
@@ -122,16 +126,16 @@ describe("configSearchPaths / loadQdiv0Config", () => {
 		const nested = join(dir, "ws");
 		mkdirSync(nested, { recursive: true });
 		try {
-			writeFileSync(join(dir, QDIV0_CONFIG_FILE), JSON.stringify({ router: { policy: "always" } }));
+			writeFileSync(join(dir, QDIV0_CONFIG_FILE()), JSON.stringify({ router: { policy: "always" } }));
 			const loaded = loadQdiv0Config(nested);
-			expect(loaded.path).toBe(join(dir, QDIV0_CONFIG_FILE));
+			expect(loaded.path).toBe(join(dir, QDIV0_CONFIG_FILE()));
 			expect(loaded.config?.router?.policy).toBe("always");
 			expect(loaded.warning).toBeUndefined();
 
 			// The upward walk finds the parent's file even from a non-existent
 			// workspace dir (that is the documented resolution order).
 			const fromMissing = loadQdiv0Config(join(dir, "nope"));
-			expect(fromMissing.path).toBe(join(dir, QDIV0_CONFIG_FILE));
+			expect(fromMissing.path).toBe(join(dir, QDIV0_CONFIG_FILE()));
 			expect(fromMissing.config?.router?.policy).toBe("always");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
@@ -141,9 +145,9 @@ describe("configSearchPaths / loadQdiv0Config", () => {
 	test("an unparsable file falls back to defaults, silently (JSON errors are not read errors)", () => {
 		const dir = mkdtempSync(join(tmpdir(), "qdiv0cfgbad-"));
 		try {
-			writeFileSync(join(dir, QDIV0_CONFIG_FILE), "{ not json");
+			writeFileSync(join(dir, QDIV0_CONFIG_FILE()), "{ not json");
 			const loaded = loadQdiv0Config(dir);
-			expect(loaded.path).toBe(join(dir, QDIV0_CONFIG_FILE));
+			expect(loaded.path).toBe(join(dir, QDIV0_CONFIG_FILE()));
 			expect(loaded.config).toBeUndefined();
 			expect(loaded.warning).toBeUndefined();
 		} finally {

@@ -4,13 +4,17 @@
  * must observe a passthrough, because injecting a tool the account cannot
  * serve would spend a request on a guaranteed 400.
  */
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { activateQdiv0ProfileForTest, deactivateQdiv0ProfileForTest } from "./profile-scope.ts";
 import {
 	appendPlatformTools,
 	resolveParanoidHeaders,
 	resolvePlatformToolConfig,
 	withQdiv0PlatformFeatures,
-} from "../src/platform-features.ts";
+} from "pi-provider-core";
+
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
 
 describe("platform tool config", () => {
 	test("the default environment appends nothing", () => {

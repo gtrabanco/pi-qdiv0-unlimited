@@ -4,18 +4,18 @@ QDivZero ([api.qdiv0.com](https://platform.qdiv0.com/es/referral#token=O4BdXrT8C
 
 > Español: [README.es.md](./README.es.md) — mirror of this file with the same structure.
 
-- **Peer range:** `@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent` `^1.4.0` (verified against pi 1.11.0).
+- **Peer range:** `@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent` `^1.4.0`; provider nucleus: [`pi-provider-core`](https://github.com/github.com/gtrabanco/pi-provider-core) `^1.12.1`.
 - **Auth:** `QDIV0_API_KEY` or `/login qdiv0` (pi's stored credential wins).
 
 ## ✨ Features
 
 | Feature | What it does |
 | --- | --- |
-| **Measured catalog** | The whole QDivZero plan: the six measured `unlimited:*` chat models (including the pi Qwen4 LoRA adapter; the hermes/opencode adapters stay out — other agents' specializations have no place in a pi package, owner decision 2026-12-17) plus the plan's 19 credit-priced `subscription:*` chat models and the classifier deciders, every value traced to a live probe (2026-12-09/12-17/12-22) or a dated manual note — `scripts/manual-overrides.ts` is the single source and `bun run generate-models` fails on any missing field. |
+| **Measured catalog** | The whole QDivZero plan: the eight measured `unlimited:*` chat models (the five base models plus all three Qwen4 LoRA adapters — `-pi`, `-hermes`, `-opencode`; issue #34 relaxed the 2026-12-17 exclusion because the package is catalog-only and both adapters were fully measured on 2026-12-22) plus the plan's 19 credit-priced `subscription:*` chat models and the classifier deciders — 30 entries, every value traced to a live probe (2026-12-09/12-17/12-22) or a dated manual note. `scripts/manual-overrides.ts` is the single source and `bun run generate-models` fails on any missing field. |
 | **Decision router** | `qdiv0/auto`: one System One classification per session routes complex work to GLM 5.3 Flash and standard work to GPT‑6 Luna; file-configurable policy via `pi-qdiv0-config.json` (see below). The preferred decider is `public:clef-2` (Clef 2, launched 2026-12-12); the plan's `subscription:cloudflare/clef-flash` (~0.07 credits/decision) answers when clef-2 is not available. On pi 1.11+ the provider recommends `qdiv0/auto` as the account default (`Provider.getDefaultModelId`); `defaultModel` in `pi-qdiv0-config.json` overrides it (`auto` default, `off`, or an exact catalog id). |
 | **Native multimodal tools** | `qdiv0_generate_image` / `qdiv0_edit_image` (H3 Image — measured 2026-12-12: 22.275 / 74.746 credits at 746k px) and `qdiv0_generate_video` (H3 Lite — measured: a 4 s 480p clip costs 63.889 credits) plus `qdiv0_attach_document` (PDF/DOCX/PPTX/XLSX/CSV staged as the gateway's chat `file` part; 10 files / 50 MiB per request, 4 MiB extracted-Markdown cap). The spend tools are deferred (discoverable, never in the system prompt) and a direct call before activation explains how to reach them (`tool_search` or `await tools.<name>(args)`, pi 1.11 `directCallError`); document staging is direct. |
-| **Live capability refresh** | `GET /v1/models` rows carry `context_length` and a `capabilities` array; the endpoint's `context_length` always wins over the snapshot at runtime, and rows without `completion` (embedding, rerank, audio, decision) are classified non-chat and never registered. |
-| **Catalog scope** | Live ids outside the plan catalog (the `public:` pay-as-you-go tier, brand-new launches) are reported, never registered — a placeholder model would fabricate capability claims the endpoint never made. The plan boundary is the credits endpoint's model list. |
+| **Provider core** | The request path is [`pi-provider-core`](https://github.com/gtrabanco/pi-provider-core): the strict payload sanitizer, the guards (stream-idle, request-size with tool-media pruning, context ceiling, cold-start retry, reasoning-only breaker), the admission layer, the over-context classifier, the evidence sidecars (HTTP attempts, response rays, cache anomalies, admission shadow), the idle-turn watchdog and the `/qdiv0-debug` + `/qdiv0-settings` commands are inherited from the core and tracked upstream — pi releases are absorbed there once, not here. |
+| **Catalog scope** | A live chat id outside the generated catalog registers conservatively (the core's anonymous placeholder: 128K/4K, text-only, no reasoning claim) — nothing is fabricated about a model the endpoint has not described, and users' `models.json` composes above the provider for hand-declared rows. A non-chat live row (embedding, decision) is never registered as a chat model. |
 | **Official ids only** | the catalog serves exactly the plan's ids (`unlimited:fusion`, `unlimited:qwen/*`, `subscription:*`, …); no short aliases — the only virtual model is the `qdiv0/auto` decision router, which always routes to an official catalog id — the wire carries the same id you select. |
 | **AI Credits reporting** | `/qdiv0-usage` renders the pool from `GET /v1/billing/subscriptions/credits`: allowance, available, reserved, renewal period, the zero-cost unlimited rows and per-model rates. |
 | **Over-context classifier** | QDivZero answers an over-window request with HTTP 400 "GPU selection or capacity is unavailable." (measured); the classifier rewrites it into a pi-recognizable overflow so the session compacts instead of wedging. |
@@ -29,7 +29,7 @@ QDivZero ([api.qdiv0.com](https://platform.qdiv0.com/es/referral#token=O4BdXrT8C
 | **Context-ceiling guard** | Opt-in pre-send ceiling: with `QDIV0_COMPACT_THRESHOLD_PCT` unset the guard is OFF (pure pass-through); when configured, a request whose REAL reported context tokens (the gateway-reported usage of the newest completed turn, plus trailing messages) exceed the configured share of the model's window never reaches the network (the third measured wedged-session cause: the gateway's capacity-503 HTML page spun the retry budget for hours). The overflow-worded error drives pi-ai's compact-and-retry recovery — recent context is preserved verbatim, nothing is trimmed. The capacity-503 classifier branch stays as the always-on reactive rescue when the request ships. |
 | **Idle-turn watchdog** | The fourth measured wedged-session cause: pi parks the turn between a persisted tool result and the next model request (upstream pi#7336/#8662), emitting zero requests for hours while the session shows streaming. A module-level timer (immune to the parked event chain) escalates on silence during an active run — abort (300 s) → steering kick (600 s) → one warn + bounded sidecar row (900 s) — each level once per silence window. A tool execution in flight is not silence: while any `tool_execution_start` still lacks its `tool_execution_end` the ladder is suspended, so a long `bash` call, gate or suite never aborts a healthy run (the reported false abort at 90 s), and the window restarts at the tool's end. The ladder acts only on sessions whose current model belongs to this provider — foreign providers' sessions are never interceded. `QDIV0_IDLE_WATCHDOG_MS=0` disables it. |
 | **pi-web host watchdog script** | `scripts/qdiv0-piweb-watchdog.mjs` polls the session daemon over its unix socket and stops any session streaming while its transcript has been silent past the window — the guaranteed unlock, since only sessiond's `closeActive` (`active.delete` before the hanging `abort()`) can recover a parked runtime. |
-| **Attribution header** | `X-Pi-Provider: gtrabanco/pi-qdiv0-unlimited@<version>` on every request, removed by `QDIV0_NO_ATTRIBUTION`. |
+| **Attribution header** | `X-Pi-Provider` on every request (the core composes it from the profile's package name and version), removed by `QDIV0_NO_ATTRIBUTION`. |
 
 ## 📊 Models
 
@@ -42,6 +42,8 @@ QDivZero ([api.qdiv0.com](https://platform.qdiv0.com/es/referral#token=O4BdXrT8C
 | `unlimited:qwen/qwen3.6-35b` | 256,000 | 262,144 | text + image | yes | none, low, medium, high, xhigh |
 | `unlimited:qwen/qwen4-35b` | 262,144 | 262,144 | text + image | yes | none, low, medium, high, xhigh |
 | `unlimited:qwen/qwen4-35b-pi` | 262,144 | 262,144 | text + image | yes | none, low, medium, high, xhigh (measured 2026-12-17) |
+| `unlimited:qwen/qwen4-35b-hermes` | 262,144 | 262,144 | text + image | yes | none, low, medium, high, xhigh (measured 2026-12-22; catalogued again by issue #34) |
+| `unlimited:qwen/qwen4-35b-opencode` | 262,144 | 262,144 | text + image | yes | none, low, medium, high, xhigh (measured 2026-12-22; catalogued again by issue #34) |
 | `unlimited:z.ai/glm-5.3-flash` | 1,000,000 | 262,144 | text + image | yes | none … max (the only unlimited model accepting `minimal` and `max`) |
 
 `minimal` is excluded on the Qwen models (HTTP 400, measured) and `max` is not offered there; GLM 5.3 Flash accepts the full ladder. On the plan's credit-priced rows the full ladder answered HTTP 200 everywhere except `minimal` on the OpenAI family (persistent HTTP 503, 3/3). `off` maps to `none` on every reasoning model (measured: 0 reasoning tokens).
@@ -95,6 +97,8 @@ and the subscription page use:
 | `unlimited:qwen/qwen3.6-35b` | unlimited (0 credits) |
 | `unlimited:qwen/qwen4-35b` | unlimited (0 credits) |
 | `unlimited:qwen/qwen4-35b-pi` | unlimited (0 credits) |
+| `unlimited:qwen/qwen4-35b-hermes` | unlimited (0 credits) |
+| `unlimited:qwen/qwen4-35b-opencode` | unlimited (0 credits) |
 | `unlimited:z.ai/glm-5.3-flash` | unlimited (0 credits) |
 | `subscription:z.ai/glm-5.3` | subscription (credit-priced) |
 | `subscription:deepseek/deepseek-v4.1-flash` | subscription (credit-priced) |
@@ -220,17 +224,19 @@ Provenance discipline: every value lives in `scripts/manual-overrides.ts` with a
 
 ## 🧩 Architecture
 
-- `src/provider-factory.ts` — the shared pi-ai provider factory. Wrapper chain (outermost → innermost): HTTP attempt tap → cold-start retry → idle guard → size guard → context-ceiling guard → cache-anomaly capture → admission → over-context classification → platform features → strict sanitizer.
-- `src/admission.ts` — the issue #6 in-process admission layer: per-key 60 s sliding window, shadow evidence, enforce FIFO wait and 429 throttle/quota classification.
-- `src/fetch-models.ts` — live `/models` parse (`context_length`, `capabilities`), catalog-scoped merge, read-time stale-catalog overlay (issue #19 pattern).
-- `src/platform-features.ts` — platform tools + paranoid headers, and the attachment chat path (staged `file` parts onto the last user message).
-- `src/qdiv0-tools.ts` + `src/qdiv0-tool-defs.ts` — the native multimodal tools (image generation/edit, video, document staging) registered through `pi.registerTool()`.
-- `src/usage.ts` — the credits endpoint client and `/qdiv0-usage`.
-- `src/context-overflow-classifier.ts` — the over-capacity 400 → pi overflow rewrite, plus the capacity-503 HTML branch.
-- `src/context-ceiling-guard.ts` — the opt-in pre-send context-ceiling guard (off by default, real-usage measured, `QDIV0_COMPACT_THRESHOLD_PCT`).
-- `src/idle-watchdog.ts` — the idle-turn watchdog ladder (abort → kick → report on turn silence with no tool in flight, qdiv0-model sessions only, `QDIV0_IDLE_WATCHDOG_MS`).
-- `scripts/qdiv0-piweb-watchdog.mjs` — the pi-web host watchdog (stops sessions streaming with a silent transcript past the window).
-- `scripts/manual-overrides.ts` + `scripts/generate-models.ts` — the measured catalog build.
+This package is a **catalog + identity layer** over [pi-provider-core](https://github.com/gtrabanco/pi-provider-core). The core owns the machinery; this package owns the data and the QDivZero-specific surfaces:
+
+- `src/qdiv0-catalog.ts` — the identity: `QDIV0_PROFILE` (env families, sidecar names, the measured generic-400 signal) and `installQdiv0Catalog()` (the generated snapshot into the core's `setCatalogAccess` + `setCatalogMeta` seams, plus the System One `baselineClassifierModels`).
+- `src/index.ts` — the recipe in order: `activateProfile` → `installQdiv0Catalog` → `createNanCompatibleProvider` (the full core defense chain) with the classifier factory and the account-default recommendation → the `qdiv0/auto` router → the multimodal tools → the commands (core-owned `/qdiv0-debug` + `/qdiv0-settings`, package-owned `/qdiv0-usage`) → the core's idle watchdog.
+- `src/fetch-models.ts` — the public re-export of the core's catalog surface (`baselineModels`, `resolveCatalog`, overlay machinery) plus the QDivZero entry type (`type: "classifier"`, measured `inputLimits`).
+- `src/decision-router.ts` + `src/auto-router.ts` — the measured routing product: the decider candidacy (clef-2 preferred, clef-flash execution-priced fallback), the credit-free ladders and the `qdiv0/auto` virtual model registration.
+- `src/platform-features.ts` — the staged-attachment drain for `qdiv0_attach_document` (last-user-message `file` parts) composing over the core's platform-tool/paranoid resolvers.
+- `src/usage.ts` — `/qdiv0-usage`: the credits-pool client (`GET /v1/billing/subscriptions/credits`) and its rendered report. The plan has no `/v1/usage` consumption endpoint (measured 2026-12-09), which is why the core's usage command is not registered here.
+- `src/qdiv0-tools.ts` + `src/qdiv0-tool-defs.ts` — the native multimodal tools (image generation/edit, video, document staging).
+- `src/pi-ai-loader.ts` — the System One classifier factory resolution from the host pi-ai instance (the core resolves the streaming apis; the classifier factory is pi-ai's lazy classifier entry).
+- `scripts/manual-overrides.ts` + `scripts/generate-models.ts` — the measured catalog build (30 entries, provenance-pinned).
+
+Every guard listed in the Features table (`QDIV0_*` env included) still works exactly as documented — the env families and sidecar file names are unchanged; only their implementation moved to the core.
 
 ## 📦 Installation
 
@@ -246,5 +252,5 @@ Update with `pi update --extensions`.
 - [README.es.md](./README.es.md) — espejo en español de este README.
 - [QDivZero unlimited docs](https://platform.qdiv0.com/es/referral#token=O4BdXrT8Cc2zvvjBr4ezpuwQ-KW-sqH7JOZ1LZQYE_0) — the tier this catalog measures.
 - [QDivZero referral](https://platform.qdiv0.com/es/referral#token=O4BdXrT8Cc2zvvjBr4ezpuwQ-KW-sqH7JOZ1LZQYE_0) — create your account and get your API key.
-- [pi custom providers](https://pi.dev) — the extension host this package targets.
+- [pi-provider-core](https://github.com/gtrabanco/pi-provider-core) — the shared provider nucleus this package builds on (defense chain, guards, admission, sidecars, commands).
 - [Javi3Code/jai-inference](https://github.com/Javi3Code/jai-inference) — admission-layer design inspired by its rate-limiter-adapter R2/R5/R6/R10 and qdiv0-provider.

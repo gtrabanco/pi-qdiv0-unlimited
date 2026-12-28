@@ -60,8 +60,11 @@ describe("repository layout", () => {
 			...walk(join(ROOT, ".pi", "skills")).filter((file) => file.endsWith(".md")),
 		];
 		// Non-vacuity: the extractor has to see the commands, not an empty corpus.
+		// (Lowered from 5 with issue #34: the sanitizer/watchdog harness commands
+		// moved upstream with the measured code to pi-provider-core; the
+		// guidance still names the discovery probe and the package scripts.)
 		const commands = sources.flatMap((file) => namedCommands(readFileSync(file, "utf8")));
-		expect(commands.length).toBeGreaterThan(5);
+		expect(commands.length).toBeGreaterThan(2);
 
 		const missing = [...new Set(commands)]
 			.filter((command) => !existsSync(join(ROOT, command)))

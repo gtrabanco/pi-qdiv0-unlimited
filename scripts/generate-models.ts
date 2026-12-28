@@ -36,8 +36,17 @@
  *   constant the runtime merge applies.
  */
 
-import type { GeneratedModelEntry } from "../src/fetch-models.ts";
-import { NON_CHAT_MODEL_IDS } from "../src/fetch-models.ts";
+import type { Qdiv0GeneratedEntry } from "../src/catalog-entry.ts";
+import { QDIV0_GENERATED_MODELS } from "../scripts/models.generated.ts";
+
+/**
+ * Non-chat REFUSAL list for the chat-catalog generator: classifier rows are
+ * legitimate catalog entries of a different API (`type: "classifier"`), so
+ * they are exempt here (the runtime refuses them out of every CHAT surface
+ * through src/qdiv0-catalog.ts's own map). Empty by design — fill if the
+ * gateway grows an image/video/audio endpoint the snapshot must refuse.
+ */
+const NON_CHAT_CHAT_CATALOG_REFUSALS: Readonly<Record<string, string>> = {};
 import { buildModelFacts, overrideFieldKeys } from "../src/model-facts-core.ts";
 import type { ManualModelOverride } from "./manual-overrides.ts";
 import { IMAGE_RESIZE_MAX_BYTES, IMAGE_RESIZE_NOTE, MODEL_DETAIL_NOTES, MANUAL_OVERRIDES } from "./manual-overrides.ts";
@@ -83,20 +92,14 @@ const REQUIRED_MODEL_IDS = [
  * recorded reason — a regeneration must never resurrect an entry the gateway
  * no longer serves.
  *
- * Owner exclusion (decided 2026-12-17, reaffirmed 2026-12-22): the Qwen4 LoRA
- * adapters -hermes and -opencode are other agents' specializations (Hermes
- * Agent, OpenCode) and make no sense in a pi extension — only -pi is
- * catalogued. The entries were measured on 2026-12-22 and briefly registered
- * in error (commit 5eb7dd5); they were never deleted from MANUAL_OVERRIDES so
- * no reprobe is needed if the scope ever changes. Excluding them here makes the
- * generation fail loudly if anyone re-registers them.
+ * Owner exclusion relaxed (issue #34, 2026-12-28): the package adopts
+ * pi-provider-core as its nucleus and becomes a catalog-only artifact, so the
+ * registration-only argument no longer applies — the catalog is the package.
+ * Both adapters were fully measured on 2026-12-22 (effort ladder, max_tokens
+ * ceiling, vision probe, tool call; see MANUAL_OVERRIDES) and both list as
+ * unlimited 0-credit models on the membership page (checked 2026-12-28), so
+ * the exclusions are removed and the measured rows are catalogued again.
  */
-const PROVIDER_REMOVED_MODEL_IDS: Record<string, string> = {
-	"unlimited:qwen/qwen4-35b-hermes":
-		"owner decision 2026-12-17: LoRA adapters for other agents (Hermes Agent, OpenCode) stay out of a pi package — only -pi is catalogued",
-	"unlimited:qwen/qwen4-35b-opencode":
-		"owner decision 2026-12-17: LoRA adapters for other agents (Hermes Agent, OpenCode) stay out of a pi package — only -pi is catalogued",
-};
 
 /**
  * Compat verified against the live api.qdiv0.com gateway on 2026-12-09
@@ -172,7 +175,7 @@ function fail(message: string): never {
  * must be declared: there is no upstream mirror to fall back to any more, so a
  * missing value is a build failure rather than a guess.
  */
-function buildEntry(modelId: string, override: ManualModelOverride): GeneratedModelEntry {
+function buildEntry(modelId: string, override: ManualModelOverride): Qdiv0GeneratedEntry {
 	const missing = (["name", "reasoning", "input", "contextWindow", "maxTokens"] as const).filter(
 		(key) => override[key] === undefined,
 	);
@@ -251,16 +254,11 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 }
 
 async function main(): Promise<void> {
-	const entries: GeneratedModelEntry[] = [];
+	const entries: Qdiv0GeneratedEntry[] = [];
 	const skipped: string[] = [];
 
 	for (const [modelId, override] of Object.entries(MANUAL_OVERRIDES)) {
-		const removedReason = PROVIDER_REMOVED_MODEL_IDS[modelId];
-		if (removedReason) {
-			skipped.push(`provider-removed: "${modelId}" excluded from the catalog (${removedReason})`);
-			continue;
-		}
-		const nonChatReason = NON_CHAT_MODEL_IDS[modelId];
+		const nonChatReason = NON_CHAT_CHAT_CATALOG_REFUSALS[modelId];
 		if (nonChatReason) {
 			fail(
 				`MANUAL_OVERRIDES["${modelId}"] is classified as non-chat (${nonChatReason}) — a chat catalog entry cannot be an image/video/audio endpoint`,
@@ -311,12 +309,7 @@ async function main(): Promise<void> {
 	const allNotes = [
 		...new Set([
 			...skipped,
-			// Record every exclusion unconditionally so a regeneration can never
-			// drop the reason a model is absent from the catalog.
-			...Object.entries(PROVIDER_REMOVED_MODEL_IDS).map(
-				([id, reason]) => `provider-removed: "${id}" excluded from the catalog (${reason})`,
-			),
-			...Object.entries(NON_CHAT_MODEL_IDS).map(
+			...Object.entries(NON_CHAT_CHAT_CATALOG_REFUSALS).map(
 				([id, reason]) => `non-chat: "${id}" excluded from the chat catalog (${reason})`,
 			),
 			...entries.flatMap((entry) => entry.notes ?? []),
@@ -335,9 +328,9 @@ async function main(): Promise<void> {
 // numbers (context_length, capabilities) on top of this snapshot, so a limit
 // QDivZero changes before the next regeneration still reaches users.
 
-import type { GeneratedModelEntry } from "../src/fetch-models.ts";
+import type { Qdiv0GeneratedEntry } from "../src/catalog-entry.ts";
 
-export const QDIV0_GENERATED_MODELS: readonly GeneratedModelEntry[] = ${JSON.stringify(entries, null, "\t")};
+export const QDIV0_GENERATED_MODELS: readonly Qdiv0GeneratedEntry[] = ${JSON.stringify(entries, null, "\t")};
 
 export const GENERATED_CATALOG_META = {
 	source: "${CATALOG_SOURCE}",

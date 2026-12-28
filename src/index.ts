@@ -1,130 +1,161 @@
 /**
- * pi-qdiv0-unlimited — QDivZero unlimited-tier provider for pi.
+ * pi-qdiv0-unlimited — QDivZero catalog provider for pi, on pi-provider-core
+ * (issue #34).
+ *
+ * This package is a catalog + identity layer over the shared provider core:
+ * everything the core does not carry — the measured QDivZero catalog, the
+ * System One decision router, the multimodal tools, the credits-pool usage
+ * command — is registered here; the defense chain, the guards, the evidence
+ * sidecars and the debug/settings command framework are inherited from
+ * `pi-provider-core`.
  *
  * What this extension registers:
  *
- *  1. Provider: the `qdiv0` entry in PROVIDERS via the shared OpenAI-compatible
- *     factory. The generated unlimited-tier catalog (five measured models) is
- *     available immediately at startup; pi's Models runtime calls fetchModels
- *     (live /models availability × generated catalog) on network refreshes,
- *     and filterModels prunes the models your membership cannot actually use
- *     (e.g. the GLM unlimited model needs Unlimited Pro). On pi versions
- *     without the native Provider overload, registration falls back to the
- *     legacy (name, config) form with the same baseline catalog.
+ *  1. Identity: `activateProfile(QDIV0_PROFILE)` — the core's single
+ *     parameter surface (env families `QDIV0_*` with `PI_CORE_*` aliases,
+ *     sidecar names `<prefix>-<name>.jsonl`, log tag, measured signals).
  *
- *     The entrypoint is async: pi awaits extension factories, and the
- *     openai-completions streaming implementation is resolved dynamically —
- *     see provider-factory.ts for why.
+ *  2. Catalog: `installQdiv0Catalog()` — the generated snapshot
+ *     (`scripts/models.generated.ts`) through `setCatalogAccess` +
+ *     `setCatalogMeta`; pi's Models runtime merges the live `/models` rows
+ *     over it on network refreshes, and the core's read-time overlay re-applies
+ *     the generated data on every read.
  *
- *  2. Decision router (`qdiv0/auto`): registered as a virtual model (no-op on
- *     PI WEB hosts, where virtual models are unavailable) and recommended as
- *     the provider's account default (`getDefaultModelId`, pi >= 1.11) unless
- *     `defaultModel` in pi-qdiv0-config.json says otherwise.
+ *  3. Provider: `createNanCompatibleProvider` — the full defense chain
+ *     (sanitizer → guards → classifier → admission → sidecars) around the
+ *     lazy openai-completions streaming api, the live-merge fetchModels and
+ *     the tier-aware filterModels. The decider classifiers
+ *     (`typesafe-system-one`) ride the same provider registration.
  *
- * Platform features ride the request path (src/platform-features.ts):
- * `QDIV0_WEB_SEARCH=1` and `QDIV0_VECTOR_DB=<slug>` append QDivZero's
- * server-side tools, and `QDIV0_PARANOID=mask|redacted` sends the platform's
- * paranoid-mode headers. All off by default.
+ *  4. Decision router (`qdiv0/auto`): a virtual model (no-op on PI WEB hosts)
+ *     recommended as the account default (`getDefaultModelId`, pi >= 1.11)
+ *     unless `defaultModel` in pi-qdiv0-config.json says otherwise.
+ *
+ *  5. Commands: `/qdiv0-debug` + `/qdiv0-settings` from `pi-provider-core/pi`;
+ *     `/qdiv0-usage` stays in this package (the plan has no `/v1/usage`
+ *     consumption endpoint — the credits pool is the billing endpoint).
+ *
+ *  6. Native multimodal tools (image generation/edit, video, document staging
+ *     for the chat `file` part) — provider-specific, credit-priced surfaces.
  */
 
-import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-agent";
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import type { Provider } from "@earendil-works/pi-ai";
-import { configureProviderAttribution, resolveProviderAttributionEnabled } from "./attribution.ts";
-import { AdmissionConfigError } from "./admission.ts";
-import { registerQdiv0UsageCommand } from "./usage.ts";
-import { registerQdiv0DebugCommand } from "./debug-command.ts";
-import { registerQdiv0SettingsCommand } from "./settings-command.ts";
-import { baselineModels } from "./fetch-models.ts";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Provider, ProviderClassifier } from "@earendil-works/pi-ai";
 import {
-	createQdiv0CompatibleProvider,
-	type Qdiv0CompatibleProviderOptions,
-	type OpenAICompatibleProviderConfig,
-} from "./provider-factory.ts";
-import { loadQdiv0Config, resolveRecommendedDefaultModel } from "./qdiv0-config.ts";
+	activateProfile,
+	configureProviderAttribution,
+	createNanCompatibleProvider,
+	registerIdleWatchdog,
+	resolveProviderAttributionEnabled,
+	validateDefinition,
+} from "pi-provider-core";
+import { registerDebugCommand, registerSettingsCommand } from "pi-provider-core/pi";
+import { QDIV0_CATALOG_SOURCE, baselineClassifierModels } from "./qdiv0-catalog.ts";
+import { resolveTypesafeSystemOneApi } from "./pi-ai-loader.ts";
+import { resolveRecommendedDefaultModel } from "./qdiv0-config.ts";
+import { QDIV0_PROFILE, installQdiv0Catalog } from "./qdiv0-catalog.ts";
+import { loadQdiv0Config } from "./qdiv0-config.ts";
+import { PROVIDERS, type ProviderConfig } from "./providers.ts";
+import { registerQdiv0UsageCommand } from "./usage.ts";
 import { registerQdiv0AutoRouter } from "./auto-router.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
-import { registerQdiv0IdleWatchdog } from "./idle-watchdog.ts";
 import { qdiv0MultimodalTools } from "./qdiv0-tool-defs.ts";
-import { PROVIDERS } from "./providers.ts";
 import { QDIV0_API_KEY_ENV } from "./api-key.ts";
 
 /**
- * Register a provider on any pi version: the native full-Provider overload
- * where supported, else the documented legacy (name, config) form with
- * env-var auth. The fallback loses stored-credential auth (env only) — a
- * documented limitation of the legacy path, never a silent auth invention.
+ * The provider definition this package ships — validated loudly at load
+ * (`validateDefinition` returns every problem it can see; a wrong definition
+ * otherwise breaks at first use).
  */
-async function registerProviderCompat(
-	pi: ExtensionAPI,
-	config: OpenAICompatibleProviderConfig,
-	options: Qdiv0CompatibleProviderOptions = {},
-): Promise<void> {
-	let native: Provider<"openai-completions"> | undefined;
-	try {
-		native = await createQdiv0CompatibleProvider(config, options);
-		pi.registerProvider(native);
-		return;
-	} catch (error) {
-		// Malformed admission env is a fail-loud configuration error (issue #6),
-		// never a silent downgrade to the legacy config form.
-		if (error instanceof AdmissionConfigError) throw error;
-		console.warn(
-			`[pi-qdiv0-unlimited] native provider path failed (${error instanceof Error ? error.message : String(error)}); ` +
-				"falling back to legacy config form (env-var auth only).",
-		);
-	}
-	const legacy: ProviderConfig = {
+function qdiv0Definition(config: ProviderConfig) {
+	return {
+		profile: QDIV0_PROFILE,
+		auth: "stored-credential-env" as const,
+		defaultBaseUrl: config.baseUrl,
+		apiKeyEnvSuffix: "API_KEY",
+		catalog: {
+			baseline: [],
+			loadBaseline: () => [],
+		},
+		capabilities: [
+			{ id: "platform-tools", envSuffix: "WEB_SEARCH", defaultEnabled: false },
+			{ id: "paranoid-mode", envSuffix: "PARANOID", defaultEnabled: false },
+			{ id: "debug-command", envSuffix: "DEBUG", defaultEnabled: true },
+		],
+	};
+}
+
+/**
+ * Register the provider on pi: the core's factory covers the defense chain,
+ * models, auth and api resolution. A pi build without `registerProvider`
+ * (the legacy (name, config) form) is NOT supported anymore — the core
+ * requires the Provider-overload surface, and AC3 of issue #34 retires the
+ * env-only fallback with it.
+ */
+async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promise<void> {
+	const errors = validateDefinition(qdiv0Definition(config) as never);
+	if (errors.length > 0) throw new Error(`[pi-qdiv0-unlimited] invalid provider definition: ${errors.join("; ")}`);
+
+	const provider = await createNanCompatibleProvider({
+		id: config.id,
 		name: config.name,
 		baseUrl: config.baseUrl,
-		// Legacy config syntax: one env-var reference; first configured var wins.
-		...(config.envVars.length > 0 ? { apiKey: `$${config.envVars[0]}` } : {}),
-		api: "openai-completions",
-		models: baselineModels({
-			providerId: config.id,
-			baseUrl: config.baseUrl,
-		}).map((model) => ({
-			id: model.id,
-			name: model.name,
-			reasoning: model.reasoning,
-			input: [...model.input],
-			cost: { ...model.cost },
-			contextWindow: model.contextWindow,
-			maxTokens: model.maxTokens,
-			...(model.compat ? { compat: { ...model.compat } } : {}),
-			...(model.thinkingLevelMap ? { thinkingLevelMap: { ...model.thinkingLevelMap } } : {}),
-		})),
-	};
-	pi.registerProvider(config.id, legacy);
+		envVars: config.envVars,
+	});
+
+	// The System One decider factory rides the same provider: pi serves
+	// classifier entries through getAllModels and dispatches `classify()` on
+	// `model.api`. The factory is resolved once at registration; a pi-ai
+	// instance without it leaves `classifiers` unset — the decider stays
+	// listed and the router falls back, never a startup failure.
+	const classifierFactory = (await resolveTypesafeSystemOneApi()) as (() => ProviderClassifier) | undefined;
+	if (classifierFactory && baselineClassifierModels(QDIV0_CATALOG_SOURCE).length > 0) {
+		(provider as Provider<"openai-completions"> & { classifiers?: Record<string, unknown> }).classifiers = {
+			"typesafe-system-one": classifierFactory(),
+		};
+	}
+	// The account-default recommendation (pi >= 1.11 `Provider.getDefaultModelId`)
+	// rides as a post-construction override: the core factory composes the
+	// catalog; the recommendation is this package's product decision.
+	const recommended = loadQdiv0Config(process.cwd(), undefined);
+	const defaultModelId = resolveRecommendedDefaultModel(recommended.config, {
+		routerAvailable: !isPiWebHost() && typeof pi.registerVirtualModel === "function",
+	});
+	pi.registerProvider(
+		defaultModelId !== undefined ? { ...provider, getDefaultModelId: () => defaultModelId } : provider,
+	);
 }
 
 // ── Extension entrypoint ─────────────────────────────────────────────────
 
 export default async function qdiv0ProviderExtension(pi: ExtensionAPI): Promise<void> {
+	// 1. Identity first: every env family, sidecar name and signal resolves
+	//    through the profile from here on (a core read without one throws).
+	activateProfile(QDIV0_PROFILE);
+
+	// 2. Catalog: the generated snapshot installs before ANY core read, so
+	//    baselineModels/fetchModels/debug-report all answer measured data.
+	installQdiv0Catalog();
+
 	// Attribution privacy gate: the header identifies this package, so it
-	// follows `QDIV0_NO_ATTRIBUTION` and, on hosts that still have it (pi <= 1.6),
-	// pi's install-telemetry setting. pi 1.7 removed telemetry entirely, so
-	// there the header is sent unless the environment opts out — the same
-	// choice pi makes for its own client identity. Evaluated fresh on every
-	// read (model reads, /qdiv0-usage fetch) so a mid-session change applies
-	// without a restart.
-	configureProviderAttribution(() => resolveProviderAttributionEnabled(pi.getSettings()));
-	// The package config is read once: the router resolves its settings from it
-	// and the provider recommends the configured account-default model.
-	const loadedConfig = loadQdiv0Config(process.cwd(), getAgentDir());
+	// follows `QDIV0_NO_ATTRIBUTION` (and, on hosts that still have it, pi's
+	// install-telemetry setting). Evaluated fresh on every read.
+	configureProviderAttribution(() => resolveProviderAttributionEnabled(undefined));
+
+	// The package config is read once here for the router; the provider's own
+	// default-model recommendation reads it again inside registerProvider.
+	const loadedConfig = loadQdiv0Config(process.cwd(), undefined);
 	if (loadedConfig.warning) console.warn(loadedConfig.warning);
-	const recommendedDefaultModel = resolveRecommendedDefaultModel(loadedConfig.config, {
-		routerAvailable: !isPiWebHost() && typeof pi.registerVirtualModel === "function",
-	});
+
 	for (const config of PROVIDERS) {
-		await registerProviderCompat(pi, config, recommendedDefaultModel !== undefined ? { recommendedDefaultModel } : {});
+		await registerProvider(pi, config);
 	}
+
 	// The decision router (`qdiv0/auto`): classifies the opening prompt once
 	// per session branch (policy `default`) and routes complex/standard work.
-	// Behaviour is file-configurable — pi-qdiv0-config.json, see
-	// src/qdiv0-config.ts for the vocabulary and the search order. A PI WEB
-	// host no-ops inside (registerVirtualModel is shadowed there).
-	registerQdiv0AutoRouter(pi, { loadConfig: () => loadedConfig });
+	// A PI WEB host no-ops inside (registerVirtualModel is shadowed there).
+	registerQdiv0AutoRouter(pi, {});
+
 	// Native multimodal tools registered with `pi.registerTool()`: image
 	// generation/edit (H3 Image), video (H3 Lite) and document staging for the
 	// chat `file` part. Deferred by default — they spend credits per call —
@@ -138,18 +169,18 @@ export default async function qdiv0ProviderExtension(pi: ExtensionAPI): Promise<
 			"[pi-qdiv0-unlimited] pi lacks registerTool — native multimodal tools skipped; upgrade pi for image/video/document tools.",
 		);
 	}
+
 	if (typeof pi.registerCommand === "function") {
+		// `/qdiv0-usage` is this package's: the credits endpoint, not /v1/usage.
 		registerQdiv0UsageCommand(pi);
-		registerQdiv0DebugCommand(pi);
-		registerQdiv0SettingsCommand(pi);
+		// `/qdiv0-debug` and `/qdiv0-settings` come from the core's pi adapters.
+		registerDebugCommand(pi, "qdiv0-debug");
+		registerSettingsCommand(pi);
 	}
-	// Idle-turn watchdog (wedged-session fix 4): detects the measured
-	// inter-turn park (last event a persisted tool result, then silence during
-	// a run) and escalates abort → steering kick → report. A tool execution in
-	// flight suspends the ladder (issue #3): a long bash call, gate or suite is
-	// work in flight, not silence, and the window restarts at the tool's end.
-	// QDIV0_IDLE_WATCHDOG_MS=0 disables it entirely.
-	registerQdiv0IdleWatchdog(pi);
+
+	// Idle-turn watchdog: the core's abort → kick → report ladder over the
+	// measured inter-turn park. QDIV0_IDLE_WATCHDOG_MS=0 disables it entirely.
+	registerIdleWatchdog(pi as never);
 }
 
 /** Exposed for tests: the env var this package uses for every QDivZero surface. */
@@ -164,7 +195,6 @@ export {
 	takeStagedAttachments,
 	type StagedAttachment,
 } from "./qdiv0-tool-defs.ts";
-export { appendStagedAttachments } from "./platform-features.ts";
 
 /**
  * The model-facts catalog (issue #47 pattern): a frozen, provenance-carrying
@@ -192,30 +222,24 @@ export {
 	type Qdiv0TriState,
 } from "./model-facts.ts";
 
-/** Exposed for advanced consumers that want the typed provider factory directly. */
-export { createQdiv0CompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
+/**
+ * The inherited core surfaces keep their public names on this package's root
+ * (advanced consumers could import them from here before the adoption). The
+ * live machinery lives in pi-provider-core; the names are re-exports, not
+ * parallel implementations.
+ */
 export {
-	DEFAULT_QDIV0_MAX_REQUEST_BYTES,
-	QDIV0_MAX_REQUEST_BYTES_ENV,
-	REQUEST_SIZE_LIMIT_ERROR_TYPE,
-	RequestSizeLimitError,
-	requestSizeLimitErrorMessage,
-	resolveMaxRequestBytes,
-	spillOversizeUserMessage,
-	WITHOUT_MEDIA_LIMIT_MARKER,
-	WITHOUT_USER_MEDIA_LIMIT_MARKER,
-	QDIV0_PRUNE_USER_MEDIA_ENV,
-	pruneOldestUserMedia,
-	pruneToolResultMedia,
-	resolvePruneUserMedia,
-	withRequestSizeGuard,
-} from "./request-size-guard.ts";
+	createNanCompatibleProvider,
+	composeDefenseChain,
+	wrapApiForStrictSanitization,
+	sanitizeOpenAICompatPayload,
+} from "pi-provider-core";
 export {
 	CONTEXT_CEILING_ERROR_TYPE,
 	ContextCeilingError,
-	DEFAULT_QDIV0_COMPACT_THRESHOLD_PCT,
-	MAX_QDIV0_COMPACT_THRESHOLD_PCT,
-	QDIV0_COMPACT_THRESHOLD_PCT_ENV,
+	DEFAULT_COMPACT_THRESHOLD_PCT,
+	MAX_COMPACT_THRESHOLD_PCT,
+	COMPACT_THRESHOLD_PCT_SUFFIX,
 	contextCeilingGuardErrorMessage,
 	contextCeilingTokens,
 	contextTokensFromUsage,
@@ -224,41 +248,41 @@ export {
 	realContextTokens,
 	resolveCompactThresholdPct,
 	withContextCeilingGuard,
-	type ContextCeilingGuardOptions,
-} from "./context-ceiling-guard.ts";
+} from "pi-provider-core";
 export {
-	ADMISSION_ATTEMPT_META,
-	ADMISSION_MAX_LINES,
-	ADMISSION_MODE_VALUES,
-	ADMISSION_SHADOW_FILE,
+	DEFAULT_MAX_REQUEST_BYTES,
+	MAX_REQUEST_BYTES_SUFFIX,
+	PRUNE_USER_MEDIA_SUFFIX,
+	REQUEST_SIZE_LIMIT_ERROR_TYPE,
+	RequestSizeLimitError,
+	requestSizeLimitErrorMessage,
+	requestSizeLimitMarkerText,
+	resolveMaxRequestBytes,
+	spillOversizeUserMessage,
+	WITHOUT_MEDIA_LIMIT_MARKER,
+	WITHOUT_USER_MEDIA_LIMIT_MARKER,
+	pruneOldestUserMedia,
+	pruneToolResultMedia,
+	resolvePruneUserMedia,
+	withRequestSizeGuard,
+} from "pi-provider-core";
+export {
+	ADMISSION_WINDOW_MS,
+	QUOTA_RETRY_AFTER_SECONDS,
 	AdmissionConfigError,
-	AdmissionTimeoutError,
+	AdmissionWaitError,
 	DEFAULT_ADMISSION_MAX_QUEUED,
 	DEFAULT_ADMISSION_MAX_WAIT_MS,
 	DEFAULT_ADMISSION_MODE,
 	DEFAULT_ADMISSION_RPM,
-	QDIV0_ADMISSION_MAX_QUEUED_ENV,
-	QDIV0_ADMISSION_MAX_WAIT_MS_ENV,
-	QDIV0_ADMISSION_MODE_ENV,
-	QDIV0_ADMISSION_RPM_ENV,
-	admissionTimeoutMessage,
-	classifyRateLimit,
-	createAdmissionFileSink,
-	defaultAdmissionSidecarPath,
+	admissionShadowFile,
+	classifyAdmission429,
+	createAdmissionShadowFileSink,
+	defaultAdmissionShadowPath,
 	fingerprintApiKey,
-	isAdmissionTimeoutMessage,
-	readAdmissionAttemptMeta,
-	readAdmissionRecords,
+	readAdmissionShadow,
+	resetAdmissionState,
 	resolveAdmissionConfig,
-	withAdmission,
-	type AdmissionDecisionRecord,
-	type AdmissionOptions,
-	type AdmissionRateLimitRecord,
-	type AdmissionRecord,
-	type AdmissionResolveOptions,
-	type AdmissionSink,
-	type RateLimitClassification,
-	type RateLimitInput,
-	type ResolvedAdmissionConfig,
-} from "./admission.ts";
+	withAdmissionLayer,
+} from "pi-provider-core";
 export { PROVIDERS, QDIV0_PROVIDER } from "./providers.ts";

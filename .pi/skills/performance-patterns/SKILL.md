@@ -94,11 +94,14 @@ without a bound (P8).
 Committed harnesses live under `bench/<unit>/`, run from the repository root:
 
 ```bash
-bun bench/issue-69-sanitizer-single-pass/bench.ts        # payload walk, three shapes, self-checks the work
-bun bench/issue-64-per-turn-serialization/bench.ts       # the per-turn wrapper chain
-bun bench/issue-69-sanitizer-single-pass/diff-probe.ts   # equivalence, not timing
-bun bench/issue-68-shared-helpers/diff-probe.ts          # equivalence of the shared helpers
 bun bench/issue-70-skills-perf-ts/probe.ts               # which skills pi loads, plus the skill screen
+bun bench/qdiv0-parameter-discovery/probe.ts --help      # the live-gateway measurement battery (permission-gated)
+
+The sanitizer single-pass, per-turn-serialization and shared-helpers harnesses
+retired on 2026-12-28 with issue #34: the sanitizer, the wrapper chain and the
+helpers they measured moved to `pi-provider-core`, so the timing and
+equivalence probes follow the code upstream. Their recorded conclusions below
+stay valid — they were measurements of the *shape*, not of this tree.
 ```
 
 `bench.ts` refuses to report a number when the code under test did no work, and

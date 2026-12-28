@@ -215,16 +215,16 @@ review that pushes the branch, opens/updates PR #35 with `Closes #34`, posts the
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | README.es.md:18 | brand | WARNING | blocking | source | fold |
-| F2 | README.es.md:32 | brand | WARNING | docs-only | source | fold |
-| F3 | README.es.md:17 | brand | WARNING | docs-only | source | fold |
-| F4 | README.md:7 | code | WARNING | blocking | source | fold |
 
 ## Log
 
 - **L1** — 2026-12-28, unit lane opened issue #34 (adopt pi-provider-core as the provider nucleus; keep only the qdiv0 catalog), owner instruction recorded in decisions.md
 - **R1** — 2026-12-28, REVIEW-RAN · HEAD 5c4f26d75a2e · cycle 1, state open — verdict REVIEW-FAIL pending fold
 - **V1** — 2026-12-28, VF-2 · HEAD 5c4f26d75a2e · reviewer review-change · recheck direct read of the cited text: F1 README.es.md:18 vs README.md:19 (placeholder registration is the shipped rule, src/qdiv0-catalog.ts + PR #35 body §Known delta), F2 README.es.md:32 vs README.md:32, F3 row drift at README.es.md:17/255 vs README.md, F4 README.md:7 doubled host — all four confirmed
+- **F1** — 2026-12-28, folded F1 (brand): README.es.md:18 — folded: yes
+- **F2** — 2026-12-28, folded F2 (brand): README.es.md:32 — folded: yes
+- **F3** — 2026-12-28, folded F3 (brand): README.es.md:17 — folded: yes
+- **F4** — 2026-12-28, folded F4 (code): README.md:7 — folded: yes
 
 ## Evidence
 

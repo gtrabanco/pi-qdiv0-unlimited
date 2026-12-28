@@ -41,3 +41,4 @@
   PR #35 head now b4f180e, OPEN, MERGEABLE. `relay check` PASS, `relay budget` PASS
   (656 est / 36 lines). Handoff: leg 2 (coherence review + close-out ladder).
 
+- 2026-12-28 — Leg 2 dispatched on transport: pi-web (auto: bridge present)

@@ -114,12 +114,14 @@ function userImageResult(): Record<string, unknown> {
 const bytesOf = (payload: unknown): number => Buffer.byteLength(JSON.stringify(payload) ?? "", "utf8");
 
 /** A scripted api feeding `feed` through onPayload, exactly as pi-ai does. */
-function scriptedApi(feed: unknown): ProviderStreams {
+function scriptedApi(feed: unknown, send?: (payload: unknown) => void): ProviderStreams {
 	return {
 		stream: async (_model: never, _context: never, streamOptions: { onPayload?: unknown } | undefined) => {
 			const opts = (streamOptions ?? {}) as Record<string, unknown>;
 			const onPayload = opts.onPayload as ((p: unknown, m: unknown) => unknown) | undefined;
-			if (onPayload) await onPayload(feed, { id: "m" });
+			const next = await onPayload?.(feed, { id: "m" });
+			// pi-ai keeps the original params when the hook returns undefined.
+			send?.(next === undefined ? feed : next);
 			return { role: "assistant", provider: "qdiv0", api: "openai-completions", model: "m" } as AssistantMessage;
 		},
 	} as unknown as ProviderStreams;
@@ -131,7 +133,11 @@ async function capturedPayload(
 	payload: Record<string, unknown>,
 	options: { maxBytes?: number; pruneUserMedia?: boolean } = {},
 ): Promise<Captured> {
-	const wrapped = withRequestSizeGuard(scriptedApi(payload), {
+	let shipped: unknown;
+	const api = scriptedApi(payload, (p) => {
+		shipped = p;
+	});
+	const wrapped = withRequestSizeGuard(api, {
 		maxBytes: options.maxBytes ?? 100_000,
 		pruneUserMedia: options.pruneUserMedia,
 	});
@@ -152,7 +158,7 @@ async function capturedPayload(
 	}
 	if (thrown !== undefined) return { error: thrown as unknown };
 	if (captured === undefined) return { error: new Error("onPayload never ran") };
-	return { shipped: captured };
+	return { shipped };
 }
 
 // ── the pruning contract ─────────────────────────────────────────────────

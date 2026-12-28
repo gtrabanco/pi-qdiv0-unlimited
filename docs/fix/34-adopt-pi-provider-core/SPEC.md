@@ -84,10 +84,23 @@ core from now on; the CI pi-SDK version check becomes deprecated.
 
 | AC | command | exit | output | verified-by |
 |----|---------|------|--------|-------------|
-| — | (pending) | | | |
+| AC1 | bun -e ext(fakePi) | 0 | provider qdiv0, 27 chat models, classifiers attached; commands qdiv0-usage/-debug/-settings; 4 tools; virtual auto (non-PI-WEB), none on PI-WEB=1 | execute-phase |
+| AC2 | bun test | 0 | 259 pass / 0 fail / 17 files, 2.4 s (35 test files + 32 src modules retired with their subjects; recorded in test/path-protection-records@1) | execute-phase |
+| AC3 | rg "registerProviderCompat\|apiKey:" src/index.ts | 0/1 | no legacy fallback; registerProvider throws on validateDefinition errors | execute-phase |
+| AC4 | bun -e registerSettingsCommand probe | 0 | core answers qdiv0-settings; /qdiv0-usage stays package-owned (credits endpoint) | execute-phase |
+| AC5 | ls .github/workflows | 0 | check-pi-sdk-versions.yml removed; scripts/check-pi-sdk-versions.mjs + prepare-sdk-update-pr.mjs deleted; package.json script removed | execute-phase |
+| AC6 | bun run generate-models && bun test test/generated-catalog.test.ts | 0 | 30 entries incl. qwen4-35b-hermes/opencode (measured 2026-12-22) | execute-phase |
+| AC7 | bun run check / typecheck / fmt:check | 0 | all clean, 49/56/56 files | execute-phase |
+| AC8 | rg -o "^#{2,4} " README.md vs README.es.md (diff) | 0 | heading parity holds; changeset .changesets/2026-12-28-breaking-13267dde.md created | execute-phase |
+| PR | gh pr view 35 | 0 | https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35 | execute-phase |
 
 ## Progress
 
 - 2026-12-28 — unit doc created, core 1.12.1 installed, real surface mapped (407 root exports;
   `registerQdiv0AutoRouter`/`resolveTypesafeSystemOneApi` NOT in dist; pi namespace = 20 adapters),
   baseline gate green → next: P1 implement (skeleton swap).
+- 2026-12-28 (P1) — skeleton swap done and committed as 1006a94; PR #35 open. Known delta pinned:
+  the core's live-row parser reads context_window/max_input_tokens, QDivZero publishes
+  context_length (measured 2026-12-09) — limit changes between regenerations reach users via a
+  catalog data PR; scope change: out-of-catalog live chat ids register conservatively (core's
+  anonymous placeholder) instead of the 2026-12-09 report-only rule. Gates green.

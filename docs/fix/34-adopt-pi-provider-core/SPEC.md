@@ -225,6 +225,7 @@ review that pushes the branch, opens/updates PR #35 with `Closes #34`, posts the
 - **F2** — 2026-12-28, folded F2 (brand): README.es.md:32 — folded: yes
 - **F3** — 2026-12-28, folded F3 (brand): README.es.md:17 — folded: yes
 - **F4** — 2026-12-28, folded F4 (code): README.md:7 — folded: yes
+- **R2** — 2026-12-28, REVIEW-RAN · HEAD f81d988 · delta re-review cycle 2 (f81d988), state PASS — folded rows F1–F4 re-verified at their cited lines, fold delta bounded (3 files, +8/−9, no width/size trigger), sweep 0 survivors, gate green at the fold head (bun test 259/0, check/typecheck/fmt clean)
 
 ## Evidence
 
@@ -274,3 +275,21 @@ PASS before `State: Complete`.
 - Issue: https://github.com/gtrabanco/pi-qdiv0-unlimited/issues/34
 - PR: https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35
 - Core: https://github.com/gtrabanco/pi-provider-core (v1.12.1)
+
+## Coherence review
+
+Last performed by the fresh-context leg 2 (relay charter obligation O12) at head `5c4f26d`, fold at `d1ea5a5`/`f81d988`, 2026-12-28:
+
+- Every `## Evidence` row re-run at the reviewed head (AC1 extension-load probe 62 exports; AC2 `bun test` 259/0 in 17 files; AC3 rg no legacy fallback; AC4 command adapters load; AC5 workflow+scripts absent, repo-layout green; AC6 regen timestamp-only + 30 entries incl. both LoRA rows; AC8 heading parity diff empty) — reproducible: yes.
+- AC integrity: AC section hash recomputed at the head — `39defe078ee82e1554d091752326f973e45b12fa141890649503bb8c0caae06e`, unchanged from triage.
+- Finder axes run: code (inline degrade — three isolated attempts timed out, documented), security, verify, perf, brand (isolated); skipped: design/a11y/seo (no web/UI surface), structural self-supervising-diff clean (0 findings).
+- Self-supervising-diff verdict clean at the reviewed head; gate green at the fold head.
+- Findings: 4 material (F1–F4, all folded at `f81d988` and re-verified in the cycle-2 delta), 4 report-notes (V1–V4 marks in `## Log`; incl. AC2's `pi-ai-loader` wording carve-out under D1, the no-handshake-gate receipt absence, the stale comment in `value-utils.ts:12`, the stray `!` at PATTERNS.md:262).
+- Two isolated auxiliary preconditions degraded in this environment, outside the change: `ceremony review cite` (the unit's gate inventory doc is absent here) and the receipt-emit's PR-head read — both re-run by hand where the contract needs them.
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 4 material, 4 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```

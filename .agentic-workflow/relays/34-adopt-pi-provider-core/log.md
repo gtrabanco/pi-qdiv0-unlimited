@@ -42,3 +42,42 @@
   (656 est / 36 lines). Handoff: leg 2 (coherence review + close-out ladder).
 
 - 2026-12-28 — Leg 2 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 2 (coherence review · close-out ladder) — relay complete
+
+- 2026-12-28 — duty: fresh-context review of the settled head (O12) + close-out ladder. Workspace
+  precondition fixed first: packet-only commit e9de9c1 pushed so the tree is clean/current vs origin.
+- 2026-12-28 — structural checks: AC section blob recomputed at the reviewed head 5c4f26d =
+  `39defe07…` (unchanged from triage); `self-supervising-diff` clean on main...5c4f26d (0 findings on
+  the diff; 21 stale/empty supervised surfaces are workflow-repo paths, not this tree's bytes);
+  PR #35 OPEN, rollup SUCCESS; `ceremony review cite` degraded in this workspace (no
+  docs/workflow/GATE_INVENTORY.md) — gate evidence re-run by hand instead. Topology receipt:
+  tier missing → mode isolated → five applicable axes (code, security, verify, perf, brand) as
+  isolated passes; design/a11y/seo skipped (no web/UI surface).
+- 2026-12-28 — finder results: security PASS, perf PASS, verify FAIL (receipts missing + AC2
+  wording note + the URL), brand FAIL (3 ES mirror drifts + URL + fence note); the code pass
+  degraded inline at the orchestrator's model after three isolated attempts timed out (~25 min,
+  recorded in the unit doc's Coherence review section), 16 checklist items: 15 pass / 1 note, no
+  extra row. Verify's receipt finding resolved per gate-producer@1's "absent" clause: this repo has
+  no handshake gate (`scripts/local-gate.ts` absent), so the gate run is recorded as the G-line
+  absence route evidence, never a fabricated receipt (gate-receipt verify exit 3 stays the honest
+  state, disclosed in the report).
+- 2026-12-28 — persist (commit 9e350c7): unit-doc findings carrier repaired from the crate's own
+  template (findings-table@1 header + Log L1) and F1–F4 appended via `ceremony findings append`;
+  REVIEW-RAN (R1) + finding mark VF-2 recorded. Verdict cycle 1: REVIEW-FAIL.
+- 2026-12-28 — fold (commits d1ea5a5, f81d988): ES "Núcleo del provider" row added, "Refresco de
+  capacidades en vivo" row retired, "Ámbito del catálogo" row rewritten to the shipped
+  conservative-placeholder behavior, attribution row ported, references list aligned, EN peer-range
+  URL fixed (github.com/github.com → github.com). Gate green at the fold head (bun test 259/0,
+  check/typecheck/fmt clean, catalog regen no-diff). Rows F1–F4 folded via the CLI; F-lines
+  appended; sweep: 0 survivors of the deleted truths.
+- 2026-12-28 — cycle-2 delta re-review: fold delta bounded (3 files, +8/−9, no width/size trigger),
+  folded rows re-verified at their cited lines, verdict PASS (R2 mark). REVIEW-VERDICT block +
+  `## Coherence review` section written into the unit doc (commit 8e0b4f5); AC hash re-checked
+  unchanged after the edit.
+- 2026-12-28 — close-out ladder: branch pushed (pre-push gates green), PR head = 8e0b4f5,
+  `review-receipt emit` exit 0 with `--scope-base main` (affecting-path manifest recorded, so packet
+  commits cannot void it), `review-receipt verify --pr 35` exit 0 current; PR body gains the
+  verification-record section; O12 flipped verified → obligations 13/13 PASS; baton
+  `Review: receipt current at 8e0b4f5… · pr <url>`, State: Complete; `relay check` PASS,
+  `relay closeout` PASS (next: /audit-pr). Handoff: none — the relay is complete.

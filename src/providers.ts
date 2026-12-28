@@ -1,10 +1,20 @@
 /**
- * Provider registry for this package. Each entry is registered through the
- * shared factory in src/provider-factory.ts — adding a provider is one entry
- * here (plus catalog data), never a second implementation file.
+ * Provider registry for this package (issue #34): one entry, registered
+ * through pi-provider-core's `createNanCompatibleProvider` — adding a provider
+ * is one entry here plus its catalog data, never a second implementation file.
  */
 
-import type { OpenAICompatibleProviderConfig } from "./provider-factory.ts";
+/** The OpenAI-compatible provider config the core's factory consumes. */
+export interface ProviderConfig {
+	/** Provider id as registered in pi, e.g. "qdiv0". */
+	id: string;
+	/** Display name shown in /login and the model selector, e.g. "QDivZero". */
+	name: string;
+	/** OpenAI-compatible base URL including version path. */
+	baseUrl: string;
+	/** Env vars consulted (in order) when no credential is stored. */
+	envVars: readonly string[];
+}
 
 /**
  * QDivZero — https://qdiv0.com — OpenAI-compatible API gateway (api.qdiv0.com).
@@ -15,18 +25,11 @@ import type { OpenAICompatibleProviderConfig } from "./provider-factory.ts";
  * gateway takes the "system" role and the classic `max_tokens` field
  * (see QDIV0_COMPAT in scripts/generate-models.ts).
  */
-export const QDIV0_PROVIDER: OpenAICompatibleProviderConfig = {
+export const QDIV0_PROVIDER: ProviderConfig = {
 	id: "qdiv0",
 	name: "QDivZero",
 	baseUrl: "https://api.qdiv0.com/v1",
 	envVars: ["QDIV0_API_KEY"],
 };
 
-/**
- * A second provider is one entry here (same shape as QDIV0_PROVIDER) plus its
- * catalog data — the shared factory covers it with zero new code, guarded by
- * the factory test that registers a second provider through the same path.
- * No unconfirmed endpoint is registered: fabricating a base URL or a
- * capability source is against this repo's rules.
- */
-export const PROVIDERS: readonly OpenAICompatibleProviderConfig[] = [QDIV0_PROVIDER];
+export const PROVIDERS: readonly ProviderConfig[] = [QDIV0_PROVIDER];

@@ -246,22 +246,20 @@ before moving it.
 
 | figure | where it is recorded |
 |---|---|
-| per-turn wrapper, RSS, lazy fingerprint, `WeakMap` memo, early exit | `AGENTS.md`, issue #64 bullet; harness `bench/issue-64-per-turn-serialization/bench.ts` |
+| per-turn wrapper, RSS, lazy fingerprint, `WeakMap` memo, early exit | `AGENTS.md`, issue #64 bullet; harness moved to pi-provider-core 2026-12-28 (issue #34) — conclusion stands |
 | base64 decode and validator | `AGENTS.md`, issue #66 bullet; `src/images.ts` comment at the decode site |
 | debug-report indexing | `AGENTS.md`, issue #67 bullet; `test/issue-67-debug-report-indexing.test.ts` |
 | served-set composition | `AGENTS.md`, issue #65 bullet; `test/issue-65-served-set-pipeline.test.ts` |
 | sidecar watermark | `AGENTS.md`, issue #77 bullet; `test/issue-77-sidecar-compaction.test.ts` |
-| shared helpers and rounding | `AGENTS.md`, issue #68 bullet; `test/issue-68-shared-helpers.test.ts` |
-| fused-pass refutation | `AGENTS.md`, issue #69 bullet; `bench/issue-69-sanitizer-single-pass/` receipt |
+| shared helpers and rounding | `AGENTS.md`, issue #68 bullet; corpus moved with the helpers to pi-provider-core 2026-12-28 (issue #34) |
+| fused-pass refutation | `AGENTS.md`, issue #69 bullet; harness moved to pi-provider-core 2026-12-28 (issue #34); the rejected candidate shape is recorded in pi-provider-core's own bench |
 | estimator vs payload defect | `AGENTS.md`, issue #52 bullet; `test/issue-52-empty-tool-call-ids.test.ts` |
 
 ## Re-measuring
 
 ```bash
-bun bench/issue-69-sanitizer-single-pass/bench.ts        # before/after, three payload shapes
-bun bench/issue-64-per-turn-serialization/bench.ts       # the per-turn wrapper chain
-bun bench/issue-69-sanitizer-single-pass/diff-probe.ts   # equivalence over 4 152 cases
-bun bench/issue-68-shared-helpers/diff-probe.ts          # equivalence of the shared helpers
+bun bench/issue-70-skills-perf-ts/probe.ts               # which skills pi loads, plus the skill screen
+!Retired 2026-12-28 (issue #34: the measured code moved to pi-provider-core): the issue-69 sanitizer single-pass, issue-64 per-turn serialization and issue-68 shared-helpers harnesses live upstream now; the conclusions above were measurements of the shape, not of this tree.
 ```
 
 Run them on a quiet host and disclose the load average with the figure: the

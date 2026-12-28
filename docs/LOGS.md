@@ -478,3 +478,77 @@
 - **Summary:** Cold-jump 400 root-caused across four owner reports and FIXED: all nine gateway "no public diagnostic" 400s were cold first requests of fresh sessions (sink evidence, 9 of ~7,088 large attempts on 2026-12-16); shipped the cold-start retry guard (src/cold-jump-retry.ts, re-invokes the stream up to twice on the measured signature, zero-usage requirement, wired outside the attempt tap), end-to-end verified cold-400 -> 200 -> stop; version stays 1.10.0.
 - **Decisions:** Stream-layer retry instead of fetch-delegation (self-recursion); zero-usage signature so real allocations never re-send; guard outside the issue-#49 tap so evidence records every attempt; no changeset fragment yet (released-surface fix pending PR).
 - **Next:** Branch + PR for bece290/fb78efc changesets, then owner verifies a fresh webs unit-lane session survives its first turn; fragments consumed via the stamp-PR release route.
+
+## 2026-12-28T12:47:08Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 15 (`f49c7a8d…ff505969`)
+- **Files:** 124 files
+- **Summary:** Relay 34-adopt-pi-provider-core finished. Leg 1 (this session, execute/cheap): recorded the P2 close-out — the active-fixes index row in docs/fix/README.md was mis-parsed by the router (the crate reads the standalone fix index as | [#N](issue-url) | topic | status |, not the 5-column template row, so unit-route 34 read status absent / route historical); settled it to done · [#35](pull/35) (unit-route now: status done · route close-out), added the P2 evidence row + progress line to the unit doc, refreshed the baton, pushed, and handed off. Leg 2 (dispatched coherence-review/strong, own session) ran the full coherence review: cycle 1 found 4 material findings (F1-F4: three README.es.md drifts, one doubled-host URL) which were folded with gate-verified repairs; cycle-2 delta re-review returned REVIEW-VERDICT: PASS; receipt emitted and current at the PR head; O12 flipped verified (obligations 13/13); relay check PASS; State: Complete.
+- **Decisions:** Review loop stayed inside the two-cycle cap with real corrections between cycles (no assertion was relaxed; findings were fixed, not reclassified). Index row settled to the crate-parsed shape per the shipped readers (roadmap-settle/workflow-status), matching the unit doc's PR-URL settle rule 'done · [#PR](url)'. relay check's 'dispatch: unresolved' advisory line was confirmed harmless: the tool reads pi-agentic-workflow.json via configFilePaths (commands.review-change → strong), not the unified agentic-workflow.json.
+- **Next:** The merge gate is the only step left: /audit-pr https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35 (receipt current at b7a92a8, CI SUCCESS, MERGEABLE; head is now ff50596 after the packet receipt re-anchor). Owner merges PR #35, which closes issue #34; the fix-index row drops after the merge.
+
+## 2026-12-28T12:47:05Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 15 (`f49c7a8d…ff505969`)
+- **Files:** 124 files
+- **Summary:** Relay 34-adopt-pi-provider-core leg 2 — closed the relay. Fresh-context coherence review over the PR #35 head (AC hash 39defe07 unchanged, 5 finder axes isolated; code axis degraded inline after 3 subagent timeouts): cycle 1 REVIEW-FAIL with 4 confirmed findings (ES mirror drift x3 in README.es.md — the Catalog-scope row contradicted the shipped conservative-placeholder registration, the attribution row kept the old wire format, a Features/references row divergence; plus a doubled-host URL in README.md:7), persisted via ceremony findings append into the unit doc's findings-table@1 carrier (## Findings/## Log added to SPEC.md), folded the same leg with the gate green, cycle-2 delta re-review returned REVIEW-VERDICT: PASS. Close-out ladder: branch pushed, review-receipt emitted (re-anchored once at the true final head ff50596 after the O12 planned->verified flip proved manifest-affecting), obligations 13/13, relay check PASS with State: Complete, relay closeout PASS (next /audit-pr). PR #35 OPEN at ff50596, awaiting the human merge.
+- **Decisions:** Review-receipt scope: docs/fix/<unit>/ ledger edits ARE manifest-affecting (only .agentic-workflow/relays/, journal/, .pi/, docs/LOGS.md are exempt), so the receipt was re-emitted at the final head instead of relying on verify's self-heal. No handshake gate exists here (no scripts/local-gate.ts) so the gate run is recorded as evidence lines, never a fabricatable receipt (gate-receipt verify exit 3 stays disclosed). The code review axis ran inline at the orchestrator after three isolated attempts timed out on the -29k-LOC deletion diff — the documented degrade, recorded in the unit doc's Coherence review section.
+- **Next:** Owner: /audit-pr 35 (merge gate) then merge PR #35 to close issue #34; the unit route already answers 'route: close-out'.
+
+## 2026-12-28T12:47:05Z — feat/adopt-pi-provider-core-issue-34 — manual (re-append; the close gate's first run committed 27898fb and then died on a stale .git/index.lock, so the re-run sees no uncommitted append; its content is already in HEAD)
+
+- **Commits:** 15 (`f49c7a8d…ff505969`)
+- **Files:** 124 files
+- **Summary:** Relay 34-adopt-pi-provider-core leg 2 — closed the relay. Fresh-context coherence review over PR #35 (cycle 1 REVIEW-FAIL, 4 findings folded, cycle-2 PASS), close-out ladder complete: receipt current at ff50596, obligations 13/13, relay check PASS (State: Complete), closeout PASS. PR #35 OPEN, awaiting the human merge.
+- **Next:** Owner: /audit-pr 35 then merge PR #35 to close issue #34.
+
+## 2026-12-28T12:53:43Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 17 (`f49c7a8d…bea3b3e0`)
+- **Files:** 125 files
+- **Summary:** Wrap-up for the 34-adopt-pi-provider-core session after the relay closed: only journal commits landed since the 12:47 entry (the 12:47 close committed the session log twice — 27898fb then bea3b3e, a race with the log carrier's own tracking). Forge-verified just now: PR #35 is still OPEN (not merged), head bea3b3e, receipt current, awaiting the owner's merge; the relay packet reads Complete with obligations 13/13 and relay check PASS.
+- **Decisions:** No new substantive work this turn — the entry exists so the session-close gate stays honest rather than padding the journal with invented content.
+- **Next:** Owner action: merge PR #35 (https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35), which closes issue #34; before merging, /audit-pr 35 is the optional merge gate. After the merge the fix-index row drops per docs/fix/README.md conventions.
+
+## 2026-12-28T12:53:46Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 17 (`f49c7a8d…bea3b3e0`)
+- **Files:** 125 files
+- **Summary:** Re-append close: after the two committed log entries (27898fb during a stale-lock race, then bea3b3e as the close-gate re-append), this third invocation's close has nothing new to narrate — the session's substance is fully recorded in the bea3b3e entry: relay leg 2 closed the relay (coherence review cycle 1 FAIL → 4 findings folded → cycle 2 REVIEW-VERDICT PASS; receipt current at ff50596; obligations 13/13; relay check + closeout PASS; PR #35 OPEN awaiting merge).
+- **Next:** Owner: /audit-pr 35 then merge PR #35 to close issue #34.
+
+## 2026-12-28T12:53:47Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 17 (`f49c7a8d…bea3b3e0`)
+- **Files:** 125 files
+- **Summary:** Lane #34 (adopt pi-provider-core, unit-lane --from-issue with Relay legs) driven from the conductor seat: unit doc re-cut to the closed section contract (validate ok), ac-hash frozen, planning ledgers cut (13 obligations, 8 evidence rows), fix index created, relay packet bootstrapped and validated (check/budget/tiers PASS; seam 'relays' executed by code per owner order). Legs 1-2 closed the relay: P2 close-out settled the fix-index row to the crate-parsed shape (done · [#35]), coherence review cycle 1 found 4 findings (README.es.md drifts x3, doubled-host URL) all folded with the gate green, cycle 2 REVIEW-VERDICT PASS, receipt current at the final head, obligations 13/13, relay check PASS with State Complete. PR #35 OPEN/MERGEABLE at bea3b3e, CI SUCCESS; also answered the owner's question confirming the core is the unique integration path (native Provider overload only, legacy fallback retired).
+- **Decisions:** D6/D7: leg plan covers P2 close-out + coherence review — P1 stayed the record of the already-verified inline swap (commit 1006a94), re-running it as a leg would redo verified work. Fix-index row settled to | [#35](url) | shape after unit-route mis-parsed the 5-column template row (route: historical). Receipt re-anchored at the true final head because docs/fix/<unit>/ ledger edits are manifest-affecting. join the shipped crate manifests: docs/workflow/SKILL_CONTEXT_BUDGETS.json declared with relays.legHandover ceilings (1200 est / 120 lines) per issue #294's pointer-only shape.
+- **Next:** Owner: /audit-pr 35 (merge gate; receipt current at head, closeout already names it) then merge PR #35 — closes issue #34; the fix-index row drops after the merge.
+
+## 2026-12-28T12:54:53Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 19 (`f49c7a8d…2111f957`)
+- **Files:** 125 files
+- **Summary:** Fourth close attempt for the 34-adopt-pi-provider-core session: each append keeps being committed by a parallel session's close racing the same log carrier (3fedadb, 2111f95 carry content equivalent to this conversation's closes — the race predates this invocation: 27898fb then bea3b3e, same pattern). No new substantive work since bea3b3e; the relay closed, receipt current, obligations 13/13, PR #35 verified OPEN at the forge this turn — awaiting the owner's merge.
+- **Next:** Owner: /audit-pr 35 then merge PR #35 to close issue #34.
+
+## 2026-12-28T12:56:10Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 20 (`f49c7a8d…bf52d81`)
+- **Files:** 125 files
+- **Summary:** Fifth close attempt: prior appends kept reaching HEAD before the close gate read them (parallel session racing the log carrier; the last one because I pre-committed it, which defeats the gate's baseline). No substantive work since bea3b3e — relay closed, receipt current at ff50596, obligations 13/13; PR #35 verified OPEN at the forge.
+- **Next:** Owner: /audit-pr 35 then merge PR #35 to close issue #34.
+
+## 2026-12-28T13:03:32Z — feat/adopt-pi-provider-core-issue-34 — narrative
+- **Commits:** 21 (`f49c7a8d…e08c580f`)
+- **Files:** 125 files
+- **Summary:** Issue #34 (adopt pi-provider-core as the provider nucleus) executed to close-out across this session: unit doc + core dependency, the P1 swap implementing the recipe (`activateProfile` → `installQdiv0Catalog` → `createNanCompatibleProvider` with the System One classifier factory), plan close, Relay legs 1–2 (execute close-out + coherence review PASS), folds F1–F4 (ES mirror aligned, receipt re-anchored, ledgers cut) and the machine ledger rows. 32 src modules and the corpora pinning the moved code retired with recorded justifications; the `-hermes`/`-opencode` LoRA adapters returned to the 30-entry measured catalog; the pi-SDK version CI is deleted. Gates green at every commit; PR #35 verified OPEN and MERGEABLE at the forge this turn.
+- **Decisions:** The decision router and multimodal tools stay in-package — the 1.12.1 dist does not export `registerQdiv0AutoRouter`/`resolveTypesafeSystemOneApi` (d.ts seams only). `/qdiv0-usage` stays package-owned: the plan has no `/v1/usage` consumption endpoint. The catalog exclusion was relaxed because the package is now catalog-only and both adapters were fully measured (2026-12-22). Known delta pinned: the core's live-row parser reads `context_window`/`max_input_tokens`, QDivZero publishes `context_length` — between regenerations a limit change arrives via a catalog data PR. Out-of-catalog live chat ids now register conservatively (the core's placeholder) instead of the 2026-12-09 report-only rule.
+- **Next:** Owner: `/audit-pr 35` then merge PR #35 (https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/35) to close issue #34; after merge, `bun run release` consumes the changeset and stamps the version.
+
+## 2026-12-28T13:02:11Z — feat/adopt-pi-provider-core-issue-34 — narrative
+- **Commits:** 21 (`f49c7a8d…e08c580f`)
+- **Files:** 125 files
+- **Summary:** Issue #18 supersedance processed: verified #33 (pi 1.12.0 parity wave, npm latest confirmed 1.12.0 published 2026-12-25) supersedes #18 (pi 1.11.0 parity) per the one-issue-per-parity-wave policy. Handover comment posted on #33 naming the two unmeasured adopt-now items carried over (promptCache/cache-control battery — quota-gated, measured-only; supportsMidConvoToolAdditions sweep — clef-flash the priority candidate) and the completed item not carried (getDefaultModelId × PI WEB guard doc, done in #9/#10), plus the missing verification block annotated with today's checked values. Issue #18 closed as not planned with a handoff comment pointing to #33. No code touched; parallel close races on the log carrier continue (entries 3fedadb/2111f95/bf52d81 duplicate this session's closes).
+- **Decisions:** Closed #18 rather than leaving it open: its three adopt-now items map 2 carried + 1 done, and parity policy keeps one open issue per wave (#33 declared "Nothing to adopt now", so the carried items needed an explicit annotation to avoid being orphaned).
+- **Next:** Owner: on #33, run bun run check-latest --report and paste the verification block; then plan the two carried measured probes (cache battery and supportsMidConvoToolAdditions sweep) under the usual quota gate. PR #35 verified OPEN/MERGEABLE at the forge with CI SUCCESS — awaiting the owner's /audit-pr then merge to close issue #34.
+
+## 2026-12-28T13:02:06Z — feat/adopt-pi-provider-core-issue-34 — manual
+- **Commits:** 21 (`f49c7a8d…e08c580f`)
+- **Files:** 125 files
+- **Summary:** Sixth close attempt for the 34-adopt-pi-provider-core session: no substantive work since e08c580f (each prior close raced a parallel session onto the log carrier; this turn no session was running and the append reached HEAD cleanly). Forge-verified before writing: PR #35 (adoption, head e08c580) open, mergeable_state=clean, awaiting the owner merge — closes issue #34 on merge. Context from the same night, verified in this session's earlier turns: upstream PR #32 (observing-undefined onPayload fix) merged 2026-12-28T00:18:46Z; pi-provider-core PR #36 (the awaited hook, from session 01a2b9f2) open, mergeable_state=clean, review receipt current, closes core #35 — also awaiting the owner merge.
+- **Decisions:** No new decisions this turn — the entry exists so the session-close gate stays honest (append-only, no padding).
+- **Next:** Owner: /audit-pr 35 (optional gate) then merge PR #35 — closes issue #34; then merge pi-provider-core#36 (closes core #35); after both merges the fix-index rows drop per docs/fix/README.md conventions.

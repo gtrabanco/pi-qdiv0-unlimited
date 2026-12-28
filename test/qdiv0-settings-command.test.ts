@@ -15,18 +15,22 @@
  *   - the command registers and renders its output lines.
  */
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { activateQdiv0ProfileForTest, deactivateQdiv0ProfileForTest } from "./profile-scope.ts";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-	buildSettingsMessage,
+	buildQdiv0SettingsMessage as buildSettingsMessage,
 	registerQdiv0SettingsCommand,
-	resolveSettingsFile,
-	writeSetting,
+	resolveQdiv0SettingsFile as resolveSettingsFile,
+	writeQdiv0Setting as writeSetting,
 } from "../src/settings-command.ts";
 import { parsePlatformConfig, parseQdiv0Config } from "../src/qdiv0-config.ts";
-import { resolveParanoidHeaders, resolvePlatformToolConfig } from "../src/platform-features.ts";
+import { resolveParanoidHeaders, resolvePlatformToolConfig } from "pi-provider-core";
+
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
 
 // ── Harness ───────────────────────────────────────────────────────────────
 
@@ -166,7 +170,7 @@ function fakeCtx() {
 }
 
 describe("/qdiv0-settings", () => {
-	test("registers and renders the effective settings", () => {
+	test("registers and renders the effective settings", async () => {
 		const dir = tempWorkspace();
 		try {
 			const commands: Array<{ name: string; def: { handler: (args: string, ctx: never) => Promise<void> } }> = [];
@@ -177,7 +181,7 @@ describe("/qdiv0-settings", () => {
 			expect(commands.map((c) => c.name)).toEqual(["qdiv0-settings"]);
 
 			const { ctx, notifications } = fakeCtx();
-			void commands[0]!.def.handler("", ctx);
+			await commands[0]!.def.handler("", ctx);
 			expect(notifications[0]!.level).toBe("info");
 			expect(notifications[0]!.message).toContain("Config (no file yet");
 			expect(notifications[0]!.message).toContain("web_search: off");

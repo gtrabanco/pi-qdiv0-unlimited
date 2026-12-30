@@ -1,26 +1,12 @@
 # Baton — 40-adopt-pi-provider-core-1-12-2
 
-State: Active
-Legs: 1 → 2
-Phase: P1
-Location: branch `fix/40-adopt-pi-provider-core-1-12-2` @ 487fbec3f61453c741ab7397d6b887932f7fb2a0 (local, not pushed)
-Progress: P1 closed — pin `pi-provider-core@^1.12.2` + lockfile (d3e02df), the 19
-profile-free attribution rows prelude under `activateQdiv0ProfileForTest`
-(assertions byte-identical; path-protection record in the unit's decisions.md),
-`resolveTypesafeSystemOneApi` re-pointed to the core's published seam and the
-local classifier-loader copy retired (−350 LOC; the streaming resolver stays),
-`src/index.ts` re-exports the shared-decider seam, README pin EN/ES + arch rows,
-changeset `.changesets/2026-12-30-fix-ad1038f4.md`; Evidence rows + Progress
-log written into the unit doc (03cda30). Gate green at the head.
-Evidence: `docs/fix/40-adopt-pi-provider-core-1-12-2/SPEC.md` `## Evidence` (AC1–AC4 + O1/O2, reproduced this leg) · decisions.md §test-corpus + §1 seam
-Gaps: P2 close-out — push branch, open PR with `Closes #40` (unit doc as
-verification record), post the `/review-change` receipt at the PR head, record
-`Review: receipt current at <40-hex>[ · pr <url>]`, `runner relay check` PASS,
-then `State: Complete`. The 3-leg plan folds P2 + coherence review into leg 2.
-Dispatch note: `relay tiers` refuses the pending leg — `$.commands.execute-phase`
-holds no model reference (the cheap tier's route is unconfigured); the operator
-names the model at dispatch per RELAY.md §Model routing (same repair the leg-1
-dispatch used).
-Checks: `bun test` 259/0 ×17 files at d3e02df (1.1–2.1 s) · check/typecheck ✓ 48 files · fmt:check ✓ 55 · lint count = baseline (23 warn / 0 err) · `generate-models` timestamp-only, byte-stable at commit content
-Review: pending (receipt lands at PR head in leg 2)
+State: Complete
+Legs: 2 → R-final
+Phase: done
+Location: branch `fix/40-adopt-pi-provider-core-1-12-2` @ e6a910d483d1bc85a05978d8e0e402f63f35c364 (pushed; PR #41 head)
+Progress: leg 2 ran the fused coherence review (compressed lane) and the close-out ladder. Cycle 1 at 21b21dc found 6 material docs/schema findings (F1–F6) plus 2 report-notes, all folded at 51fccd2; cycle 2 delta re-review re-verified F1–F6 and returned REVIEW-VERDICT: PASS. Receipt emitted and current at the PR head; PR #41 carries `Closes #40` and the unit doc as verification record; `unit-doc validate` + `verify` ok; obligations 2 rows PASS; relay check PASS. Finish line met.
+Evidence: `docs/fix/40-adopt-pi-provider-core-1-12-2/SPEC.md` — compressed shape; its Log carries the Evidence table, Progress log, R1/V1/F1–F6/R2 marks and the REVIEW-VERDICT block, never copied here
+Gaps: none — every charter finish-line row is satisfied; the relay ends here
+Checks: `relay obligations 40-adopt-pi-provider-core-1-12-2` → 2 rows (1 verified, 1 n/a), PASS · `relay check` → PASS · `review-receipt verify --pr 41` → exit 0 current at the head · `unit-doc validate` + `verify` → ok, AC hash unchanged · gate at the fold head green (`bun test` 259/0, check/typecheck/fmt clean, catalog regen timestamp-only, lint 0 errors, README heading parity holds)
+Review: receipt current at e6a910d483d1bc85a05978d8e0e402f63f35c364 · pr https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/41
 Blockers: none

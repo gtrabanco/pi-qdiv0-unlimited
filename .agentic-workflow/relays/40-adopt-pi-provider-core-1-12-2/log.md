@@ -65,3 +65,49 @@
   after the baton cursor moved to `Legs: 1 → 2 · Phase: P1` (the leg-exit shape
   the checker; the pre-check FAIL at `Legs: none → 1` was the same cursor rule,
   not packet damage).
+
+## Leg 2 (P2 close-out + fused review) — relay complete
+
+- 2026-12-30 — Leg 2 ran on the named model (operated; `deepseek-v4.1-flash-1214`,
+  distinct from the pre-spec implementer `glm-5.3-flash`). Chose the slice: the
+  whole P2 close-out plus the coherence review the triage's final duty names —
+  push, PR #41, review, receipt, baton/close-out.
+- Pushed the branch at 21b21dc and opened PR #41 with `Closes #40` + the unit doc
+  as verification record.
+- Fused coherence review (compressed lane) at HEAD 21b21dc: axes code, security,
+  verify, perf, brand run sequentially inline (resolve-passes spawn:inline floor;
+  design/a11y/seo skipped — no web/UI surface); `ceremony review cite` degraded
+  (no docs/workflow/GATE_INVENTORY.md in this repo, same as #34);
+  `self-supervising-diff` clean on the branch diff (stale workflow-repo surfaces
+  named, not this tree's bytes); AC section hash unchanged.
+- Cycle 1 verdict REVIEW-FAIL with 6 material findings (F1–F6), recorded in the
+  unit doc Log: F1 README EN/ES claimed the deleted src/pi-ai-loader.ts survives
+  + EN fetch-models row unmirrored; F2 `## Evidence`/`## Progress log` appended
+  to the compressed doc made `unit-doc validate`/`verify` refuse (half-migrated
+  sections); F3 SPEC Impact/Progress log omitted the loader retirement and
+  falsely kept the streaming resolver; F4 decisions.md duplicated a truncated
+  Q2; F5 test/extension-load.test.ts:23 comment named the deleted loader as
+  the fix; F6 changeset claimed "src/ untouched" while the branch re-points and
+  retires source. Report-notes (not folded): generated-timestamp churn at
+  d3e02df; gate-citation inventory absent. The compressed carrier has no
+  `## Findings` table, so findings live as Log lines (no findings ledger write
+  path exists for compressed docs).
+- Fold commit 51fccd2 (7 files, +20/−26): READMEs corrected (loader bullets and
+  EN extra clause removed; heading parity holds), SPEC Evidence/Progress moved
+  under `## Log` as `###` sections (validate + verify ok; AC hash unchanged),
+  Impact/Progress text corrected (loader retirement; no "streaming resolver
+  stays") and AC4 figures refreshed, decisions.md deduped, stale test comment
+  fixed, changeset wording aligned, fix-index row settled `done · [#41]`.
+- Cycle 2 delta re-review at 51fccd2: fold delta bounded (7 files, +20/−26, no
+  width/size trigger), F1–F6 re-verified at cited locations, gate green at the
+  fold head (`bun test` 259/0, check/typecheck/fmt clean, lint 0 errors, catalog
+  regen timestamp-only, README parity), AC hash unchanged — verdict PASS
+  (`REVIEW-VERDICT: PASS`, 6 material / 2 report-notes). Record + verdict commit
+  e6a910d.
+- Close-out ladder: branch pushed at e6a910d (PR #41 head); `review-receipt emit
+  --pr 41 --head e6a910d… --scope-base main` exit 0 — receipt current at
+  e6a910d483d1bc85a05978d8e0e402f63f35c364 (scope manifest recorded); baton
+  `Review: receipt current at e6a910d… · pr …/pull/41`, State: Complete;
+  `relay obligations` PASS (2 rows: 1 verified, 1 n/a), `relay check` PASS,
+  `review-receipt verify --pr 41` exit 0 current, `relay closeout` PASS. PR #41
+  OPEN, awaiting the human merge. Handoff: none — the relay is complete.

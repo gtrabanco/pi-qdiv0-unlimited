@@ -60,6 +60,7 @@ import { registerQdiv0UsageCommand } from "./usage.ts";
 import { registerQdiv0AutoRouter } from "./auto-router.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
 import { qdiv0MultimodalTools } from "./qdiv0-tool-defs.ts";
+import { withQdiv0PlatformFeatures } from "./platform-features.ts";
 import { QDIV0_API_KEY_ENV } from "./api-key.ts";
 
 /**
@@ -96,12 +97,26 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 	const errors = validateDefinition(qdiv0Definition(config) as never);
 	if (errors.length > 0) throw new Error(`[pi-qdiv0-unlimited] invalid provider definition: ${errors.join("; ")}`);
 
-	const provider = await createNanCompatibleProvider({
+	const coreProvider = await createNanCompatibleProvider({
 		id: config.id,
 		name: config.name,
 		baseUrl: config.baseUrl,
 		envVars: config.envVars,
 	});
+	// Platform features (paranoid headers, web-search/vector tools, staged
+	// document parts) wrap every request. This is the only caller of
+	// withQdiv0PlatformFeatures: without it the env gates and
+	// /qdiv0-settings resolve values nobody applies.
+	const platformApi = withQdiv0PlatformFeatures({
+		stream: (model, context, options) => coreProvider.stream(model as never, context as never, options as never),
+		streamSimple: (model, context, options) =>
+			coreProvider.streamSimple(model as never, context as never, options as never),
+	});
+	const provider = {
+		...coreProvider,
+		stream: platformApi.stream as Provider<"openai-completions">["stream"],
+		streamSimple: platformApi.streamSimple as Provider<"openai-completions">["streamSimple"],
+	} as Provider<"openai-completions">;
 
 	// The System One decider factory rides the same provider: pi serves
 	// classifier entries through getAllModels and dispatches `classify()` on

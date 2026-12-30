@@ -113,10 +113,10 @@ carries the full measured probe roster:
 
 ### Obligations
 
-- O1 — `bun install` resolves 1.12.2 and the gate runs with `src/` untouched
-  (S1) — closes with AC2's evidence row at the phase head.
-- O2 — No live probe runs in this unit (quota-gated; pre-spec default) —
-  static; no evidence row possible, recorded as an evidenced n/a at close.
+| obligation-id | required evidence | status |
+|---|---|---|
+| O1 | `bun install` resolves 1.12.2; the gate runs with `src/` untouched under the pin alone — SPEC `## Evidence` AC1 + O1 rows (reproduced this leg, head d3e02df) | verified |
+| O2 | no live probe in this unit — evidenced n/a: the catalog byte-stability receipt is the Evidence table's AC4 `generate-models` row (timestamp-only diff); the unit touches no gateway path | n/a: static non-gateway unit, byte-stability evidenced at head |
 
 ## Log
 

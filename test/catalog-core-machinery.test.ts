@@ -9,7 +9,8 @@
  * (live ids outside the plan are reported, never registered).
  */
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { activateQdiv0ProfileForTest, deactivateQdiv0ProfileForTest } from "./profile-scope.ts";
 import { QDIV0_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { baselineModels, installQdiv0Catalog, QDIV0_PROFILE, resolveCatalog } from "../src/fetch-models.ts";
 
@@ -17,6 +18,9 @@ const SOURCE = {
 	providerId: "qdiv0",
 	baseUrl: "https://api.qdiv0.com/v1",
 } as const;
+
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
 	return (async () =>

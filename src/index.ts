@@ -24,8 +24,10 @@
  *  3. Provider: `createNanCompatibleProvider` — the full defense chain
  *     (sanitizer → guards → classifier → admission → sidecars) around the
  *     lazy openai-completions streaming api, the live-merge fetchModels and
- *     the tier-aware filterModels. The decider classifiers
- *     (`typesafe-system-one`) ride the same provider registration.
+ *     the tier-aware filterModels. The core factory registers the generated
+ *     classifier catalog (`typesafe-system-one` System One deciders) and its
+ *     `classify` implementation; this package layers the core's platform
+ *     features plus its staged-attachment drain on the request path.
  *
  *  4. Decision router (`qdiv0/auto`): a virtual model (no-op on PI WEB hosts)
  *     recommended as the account default (`getDefaultModelId`, pi >= 1.11)
@@ -40,7 +42,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Provider, ProviderClassifier } from "@earendil-works/pi-ai";
+import type { Provider } from "@earendil-works/pi-ai";
 import {
 	activateProfile,
 	configureProviderAttribution,
@@ -48,12 +50,9 @@ import {
 	registerIdleWatchdog,
 	resolveProviderAttributionEnabled,
 	validateDefinition,
+	withQdiv0PlatformFeatures,
 } from "pi-provider-core";
 import { registerDebugCommand, registerSettingsCommand } from "pi-provider-core/pi";
-import { QDIV0_CATALOG_SOURCE, baselineClassifierModels } from "./qdiv0-catalog.ts";
-// 1.12.2 publishes the System One classifier resolver on the core root (the
-// same `PiAiLoaderHost` seam the local loader carried since issue #8).
-import { resolveTypesafeSystemOneApi } from "pi-provider-core";
 import { resolveRecommendedDefaultModel } from "./qdiv0-config.ts";
 import { QDIV0_PROFILE, installQdiv0Catalog } from "./qdiv0-catalog.ts";
 import { loadQdiv0Config } from "./qdiv0-config.ts";
@@ -62,7 +61,7 @@ import { registerQdiv0UsageCommand } from "./usage.ts";
 import { registerQdiv0AutoRouter } from "./auto-router.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
 import { qdiv0MultimodalTools } from "./qdiv0-tool-defs.ts";
-import { withQdiv0PlatformFeatures } from "./platform-features.ts";
+import { withQdiv0StagedAttachments } from "./platform-features.ts";
 import { QDIV0_API_KEY_ENV } from "./api-key.ts";
 
 /**
@@ -105,59 +104,14 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 		baseUrl: config.baseUrl,
 		envVars: config.envVars,
 	});
-	// The System One decider rides the same provider: pi serves classifier
-	// entries through getAllModels and dispatches `classify()` on `model.api`.
-	// The core factory registers chat + image models only; appending the
-	// generated classifier catalog here makes findOfType("classifier", ...)
-	// answer, while getModels() stays chat-only. A pi-ai instance without the
-	// classifier factory leaves the decider unregistered and the router falls
-	// back, never a startup failure.
-	const classifierFactory = (await resolveTypesafeSystemOneApi()) as (() => ProviderClassifier) | undefined;
-	const classifierModels = baselineClassifierModels(QDIV0_CATALOG_SOURCE);
-	const classifierImpl = classifierFactory && classifierModels.length > 0 ? classifierFactory() : undefined;
-	const classifierProvider = (() => {
-		if (!classifierImpl || classifierModels.length === 0) return coreProvider;
-		const coreAll = coreProvider.getAllModels?.() ?? coreProvider.getModels();
-		const existingIds = new Set(
-			coreAll.filter((model) => (model as { type?: string }).type === "classifier").map((model) => model.id),
-		);
-		const missingModels = classifierModels.filter((model) => !existingIds.has(model.id));
-		const coreHasClassify = typeof (coreProvider as { classify?: unknown }).classify === "function";
-		// pi-provider-core 1.12.2 already registers the generated classifier rows
-		// and the System One classify implementation; 1.12.1 does not. Append only
-		// what the core lacks so both versions serve exactly one copy per id.
-		if (missingModels.length === 0 && coreHasClassify) return coreProvider;
-		return {
-			...coreProvider,
-			...(coreHasClassify
-				? {}
-				: {
-						classifierApis: ["typesafe-system-one"] as const,
-						classify: (model: never, context: never, options: never) =>
-							classifierImpl.classify(model, context, options),
-					}),
-			...(missingModels.length > 0
-				? {
-						getAllModels: () => [...(coreProvider.getAllModels?.() ?? coreProvider.getModels()), ...missingModels],
-					}
-				: {}),
-		} as Provider<"openai-completions">;
-	})();
-
-	// Platform features (paranoid headers, web-search/vector tools, staged
-	// document parts) wrap every request. This is the only caller of
-	// withQdiv0PlatformFeatures: without it the env gates and
-	// /qdiv0-settings resolve values nobody applies.
-	const platformApi = withQdiv0PlatformFeatures({
-		stream: (model, context, options) => classifierProvider.stream(model as never, context as never, options as never),
-		streamSimple: (model, context, options) =>
-			classifierProvider.streamSimple(model as never, context as never, options as never),
-	});
-	const provider = {
-		...classifierProvider,
-		stream: platformApi.stream as Provider<"openai-completions">["stream"],
-		streamSimple: platformApi.streamSimple as Provider<"openai-completions">["streamSimple"],
-	} as Provider<"openai-completions">;
+	// pi-provider-core 1.12.2 registers the generated classifier catalog and
+	// the System One `classify` implementation on the provider itself, so the
+	// package layers only the request-path features: the core's platform tools
+	// and paranoid headers, plus this package's staged-attachment drain (the
+	// core publishes no producer for its own attachment queue).
+	const provider = withQdiv0StagedAttachments(
+		withQdiv0PlatformFeatures(coreProvider),
+	) as Provider<"openai-completions">;
 	// The account-default recommendation (pi >= 1.11 `Provider.getDefaultModelId`)
 	// rides as a post-construction override: the core factory composes the
 	// catalog; the recommendation is this package's product decision.

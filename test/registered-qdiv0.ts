@@ -124,6 +124,7 @@ const ISOLATED_ENV_KEYS = [
 	"PI_CORE_NO_ATTRIBUTION",
 	"PI_CODING_AGENT_DIR",
 	"QDIV0_ADMISSION_MODE",
+	"PI_WEB_SESSION",
 ] as const;
 
 export function saveQdiv0Env(): Record<string, string | undefined> {
@@ -152,7 +153,13 @@ export async function bootRegisteredQdiv0(options: BootOptions = {}): Promise<Re
 	const agentDir = options.agentDir ?? createTempDir("qdiv0-registry-agent-");
 	mkdirSync(cwd, { recursive: true });
 	mkdirSync(agentDir, { recursive: true });
-	for (const key of ["QDIV0_PARANOID", "QDIV0_WEB_SEARCH", "QDIV0_VECTOR_DB", "QDIV0_NO_ATTRIBUTION"]) {
+	for (const key of [
+		"QDIV0_PARANOID",
+		"QDIV0_WEB_SEARCH",
+		"QDIV0_VECTOR_DB",
+		"QDIV0_NO_ATTRIBUTION",
+		"PI_WEB_SESSION",
+	]) {
 		delete process.env[key];
 	}
 	process.env.QDIV0_API_KEY = "dummy";

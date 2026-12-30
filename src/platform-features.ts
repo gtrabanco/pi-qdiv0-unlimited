@@ -1,18 +1,17 @@
 /**
- * QDivZero platform features on the core's request path (issue #34).
+ * QDivZero request-path additions on top of pi-provider-core's platform
+ * features.
  *
- * The environment resolvers and the tool/header injection are the core's
- * (`resolvePlatformToolConfig`, `resolveParanoidHeaders`,
- * `appendPlatformTools`). This package owns the one measured surface the
- * core does not carry: the staged-attachment drain for
- * `qdiv0_attach_document` — the core's own attachment queue has no exported
- * producer in 1.12.1, so the stage the tool fills is drained here onto the
- * LAST user message (the same "file parts on the last user turn" contract,
- * with the drain-empties-on-first-request semantics the doc pins).
+ * Platform tools (web search / retrieval), paranoid headers and the core's
+ * attachment drain are the core's (`withQdiv0PlatformFeatures` from
+ * pi-provider-core). This module owns only the one measured surface the core
+ * publishes no producer for: the staged-attachment queue drained by
+ * `qdiv0_attach_document` onto the LAST user message as gateway `file` parts
+ * (`file.filename` + raw base64 `file.file_data`), with drain-empties-on-
+ * first-request semantics.
  */
 
 import type { ProviderStreams } from "@earendil-works/pi-ai";
-import { appendPlatformTools, resolveParanoidHeaders, resolvePlatformToolConfig } from "pi-provider-core";
 import { isObject } from "./value-utils.ts";
 import { stagedAttachmentCount, takeStagedAttachments } from "./qdiv0-tool-defs.ts";
 
@@ -60,37 +59,26 @@ export function appendStagedAttachments(payload: unknown): { payload: unknown; f
 }
 
 /**
- * Wrap a provider api so every request carries (in order, innermost first)
- * the staged attachments, then the platform tools, then the paranoid headers.
- * The wrapper stays passive when every gate is off: no `onPayload`, no
- * headers — a request-paying injection is never installed implicitly.
+ * Wrap a provider api so every request carries the staged attachments. The
+ * wrapper stays passive when the stage is empty: no `onPayload` is installed,
+ * so platform tools/headers keep riding the core's `withQdiv0PlatformFeatures`
+ * without interference.
  */
-export function withQdiv0PlatformFeatures(api: ProviderStreams): ProviderStreams {
-	const withFeatures = <TOptions extends object | undefined>(options: TOptions): TOptions => {
-		const headers = resolveParanoidHeaders();
-		const config = resolvePlatformToolConfig();
+export function withQdiv0StagedAttachments(api: ProviderStreams): ProviderStreams {
+	const withAttachments = <TOptions extends object | undefined>(options: TOptions): TOptions => {
+		if (stagedAttachmentCount() === 0) return options;
 		const next = { ...(options ?? {}) } as Record<string, unknown>;
-		if (headers)
-			next.headers = { ...(isObject(options) && isObject(options.headers) ? options.headers : {}), ...headers };
-
-		const needsPayload = config.tools.length > 0 || stagedAttachmentCount() > 0;
-		if (next.onPayload || needsPayload) {
-			const userOnPayload = next.onPayload as ((payload: unknown, model: unknown) => unknown) | undefined;
-			next.onPayload = async (payload: unknown, model: unknown) => {
-				const userResult = typeof userOnPayload === "function" ? await userOnPayload(payload, model) : undefined;
-				let working = userResult ?? payload;
-				const staged = appendStagedAttachments(working);
-				working = staged.payload;
-				if (config.tools.length > 0) working = appendPlatformTools(working, config);
-				return working;
-			};
-		}
+		const userOnPayload = next.onPayload as ((payload: unknown, model: unknown) => unknown) | undefined;
+		next.onPayload = async (payload: unknown, model: unknown) => {
+			const userResult = typeof userOnPayload === "function" ? await userOnPayload(payload, model) : undefined;
+			return appendStagedAttachments(userResult ?? payload).payload;
+		};
 		return next as TOptions;
 	};
 
 	return {
 		...api,
-		stream: (model, context, options) => api.stream(model, context, withFeatures(options)),
-		streamSimple: (model, context, options) => api.streamSimple(model, context, withFeatures(options)),
+		stream: (model, context, options) => api.stream(model, context, withAttachments(options)),
+		streamSimple: (model, context, options) => api.streamSimple(model, context, withAttachments(options)),
 	};
 }

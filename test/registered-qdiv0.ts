@@ -4,7 +4,7 @@
  * exactly as registered. Tests exercise the registered surfaces rather than
  * calling helpers directly, so a wrapper that is never installed fails them.
  */
-import { mkdtempSync, mkdirSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -36,7 +36,7 @@ export function removeTempDir(dir: string): void {
 
 export function writeQdiv0Config(dir: string, config: unknown): void {
 	mkdirSync(dir, { recursive: true });
-	Bun.write(join(dir, "pi-qdiv0-config.json"), `${JSON.stringify(config, null, "\t")}\n`);
+	writeFileSync(join(dir, "pi-qdiv0-config.json"), `${JSON.stringify(config, null, "\t")}\n`, "utf8");
 }
 
 export function chatSseResponse(model = "unlimited:fusion", content = "ok"): Response {

@@ -143,15 +143,29 @@ export function resolveDecider(
 	const wantedModel = config.deciderModel;
 	const order = wantedProvider ? [wantedProvider] : [...DECIDER_PROVIDER_PRECEDENCE];
 	for (const providerId of order) {
-		const model = findDeciderModel(registry, providerId);
+		// A config pin names ONE exact classifier id: resolve it directly from
+		// the registry instead of filtering the default candidate list, so any
+		// catalogued classifier id (including subscription:cloudflare/clef-2)
+		// is usable. With no pin the cost-ordered candidate list stays as is.
+		const model = wantedModel
+			? findPinnedDeciderModel(registry, providerId, wantedModel)
+			: findDeciderModel(registry, providerId);
 		if (!model) continue;
 		if (!providerConfigured(registry, providerId)) continue;
-		// The config-pin wins on the probe order: a configured candidate that is
-		// not the pinned model is skipped (the pin asked for a specific id).
-		if (wantedModel && model.id !== wantedModel) continue;
 		return { provider: providerId, model, classify: undefined as never };
 	}
 	return undefined;
+}
+
+/** Find one exact classifier id from the host registry (config pin path). */
+export function findPinnedDeciderModel(
+	registry: DeciderRegistry,
+	providerId: string,
+	modelId: string,
+): ClassifierModel<"typesafe-system-one"> | undefined {
+	const model = registry.findOfType?.("classifier", providerId, modelId) as { api?: string } | undefined;
+	if (!model || model.api !== DECIDER_API) return undefined;
+	return model as ClassifierModel<"typesafe-system-one">;
 }
 
 /** The classification question, byte-stable so prompt-cached replays compare. */

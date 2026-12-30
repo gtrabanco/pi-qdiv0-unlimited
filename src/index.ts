@@ -103,32 +103,39 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 		baseUrl: config.baseUrl,
 		envVars: config.envVars,
 	});
+	// The System One decider rides the same provider: pi serves classifier
+	// entries through getAllModels and dispatches `classify()` on `model.api`.
+	// The core factory registers chat + image models only; appending the
+	// generated classifier catalog here makes findOfType("classifier", ...)
+	// answer, while getModels() stays chat-only. A pi-ai instance without the
+	// classifier factory leaves the decider unregistered and the router falls
+	// back, never a startup failure.
+	const classifierFactory = (await resolveTypesafeSystemOneApi()) as (() => ProviderClassifier) | undefined;
+	const classifierModels = baselineClassifierModels(QDIV0_CATALOG_SOURCE);
+	const classifierImpl = classifierFactory && classifierModels.length > 0 ? classifierFactory() : undefined;
+	const classifierProvider = classifierImpl
+		? {
+				...coreProvider,
+				classifierApis: ["typesafe-system-one"] as const,
+				classify: (model: never, context: never, options: never) => classifierImpl.classify(model, context, options),
+				getAllModels: () => [...(coreProvider.getAllModels?.() ?? coreProvider.getModels()), ...classifierModels],
+			}
+		: coreProvider;
+
 	// Platform features (paranoid headers, web-search/vector tools, staged
 	// document parts) wrap every request. This is the only caller of
 	// withQdiv0PlatformFeatures: without it the env gates and
 	// /qdiv0-settings resolve values nobody applies.
 	const platformApi = withQdiv0PlatformFeatures({
-		stream: (model, context, options) => coreProvider.stream(model as never, context as never, options as never),
+		stream: (model, context, options) => classifierProvider.stream(model as never, context as never, options as never),
 		streamSimple: (model, context, options) =>
-			coreProvider.streamSimple(model as never, context as never, options as never),
+			classifierProvider.streamSimple(model as never, context as never, options as never),
 	});
 	const provider = {
-		...coreProvider,
+		...classifierProvider,
 		stream: platformApi.stream as Provider<"openai-completions">["stream"],
 		streamSimple: platformApi.streamSimple as Provider<"openai-completions">["streamSimple"],
 	} as Provider<"openai-completions">;
-
-	// The System One decider factory rides the same provider: pi serves
-	// classifier entries through getAllModels and dispatches `classify()` on
-	// `model.api`. The factory is resolved once at registration; a pi-ai
-	// instance without it leaves `classifiers` unset — the decider stays
-	// listed and the router falls back, never a startup failure.
-	const classifierFactory = (await resolveTypesafeSystemOneApi()) as (() => ProviderClassifier) | undefined;
-	if (classifierFactory && baselineClassifierModels(QDIV0_CATALOG_SOURCE).length > 0) {
-		(provider as Provider<"openai-completions"> & { classifiers?: Record<string, unknown> }).classifiers = {
-			"typesafe-system-one": classifierFactory(),
-		};
-	}
 	// The account-default recommendation (pi >= 1.11 `Provider.getDefaultModelId`)
 	// rides as a post-construction override: the core factory composes the
 	// catalog; the recommendation is this package's product decision.

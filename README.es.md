@@ -4,7 +4,7 @@ Provider de QDivZero ([api.qdiv0.com](https://platform.qdiv0.com/es/referral#tok
 
 > English: [README.md](./README.md) — mirror of this file with the same structure.
 
-- **Rango peer:** `@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent` `^1.4.0`; núcleo del provider: [`pi-provider-core`](https://github.com/gtrabanco/pi-provider-core) `^1.12.1`.
+- **Rango peer:** `@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent` `^1.4.0`; núcleo del provider: [`pi-provider-core`](https://github.com/gtrabanco/pi-provider-core) `^1.12.2`.
 - **Auth:** `QDIV0_API_KEY` o `/login qdiv0` (la credencial almacenada de pi gana).
 
 ## ✨ Features
@@ -232,7 +232,6 @@ Este paquete es una **capa de catálogo + identidad** sobre [pi-provider-core](h
 - `src/platform-features.ts` — el drenaje de adjuntos preparados por `qdiv0_attach_document` (`file` parts en el último mensaje de usuario) compuesto sobre los resolvers de platform tools/paranoid del core.
 - `src/usage.ts` — `/qdiv0-usage`: el cliente del pool de créditos (`GET /v1/billing/subscriptions/credits`) y su informe. El plan no tiene endpoint de consumo `/v1/usage` (medido 2026-12-09), por eso el comando usage del core no se registra aquí.
 - `src/qdiv0-tools.ts` + `src/qdiv0-tool-defs.ts` — las herramientas multimodales nativas (generación/edición de imagen, vídeo, preparación de documentos).
-- `src/pi-ai-loader.ts` — la resolución de la fábrica del classifier System One desde la instancia pi-ai del host (el core resuelve las APIs de streaming; la fábrica del classifier es la entrada lazy de pi-ai).
 - `scripts/manual-overrides.ts` + `scripts/generate-models.ts` — el build del catálogo medido (30 entradas, provenance fijado).
 
 Cada guard listado en la tabla de Features (incluido el `QDIV0_*` env) sigue funcionando exactamente como está documentado — las familias de env y los nombres de sidecar no cambian; solo su implementación se movió al core.

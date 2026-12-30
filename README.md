@@ -4,7 +4,7 @@ QDivZero ([api.qdiv0.com](https://platform.qdiv0.com/es/referral#token=O4BdXrT8C
 
 > Español: [README.es.md](./README.es.md) — mirror of this file with the same structure.
 
-- **Peer range:** `@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent` `^1.4.0`; provider nucleus: [`pi-provider-core`](https://github.com/gtrabanco/pi-provider-core) `^1.12.1`.
+- **Peer range:** `@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent` `^1.4.0`; provider nucleus: [`pi-provider-core`](https://github.com/gtrabanco/pi-provider-core) `^1.12.2`.
 - **Auth:** `QDIV0_API_KEY` or `/login qdiv0` (pi's stored credential wins).
 
 ## ✨ Features
@@ -233,7 +233,6 @@ This package is a **catalog + identity layer** over [pi-provider-core](https://g
 - `src/platform-features.ts` — the staged-attachment drain for `qdiv0_attach_document` (last-user-message `file` parts) composing over the core's platform-tool/paranoid resolvers.
 - `src/usage.ts` — `/qdiv0-usage`: the credits-pool client (`GET /v1/billing/subscriptions/credits`) and its rendered report. The plan has no `/v1/usage` consumption endpoint (measured 2026-12-09), which is why the core's usage command is not registered here.
 - `src/qdiv0-tools.ts` + `src/qdiv0-tool-defs.ts` — the native multimodal tools (image generation/edit, video, document staging).
-- `src/pi-ai-loader.ts` — the System One classifier factory resolution from the host pi-ai instance (the core resolves the streaming apis; the classifier factory is pi-ai's lazy classifier entry).
 - `scripts/manual-overrides.ts` + `scripts/generate-models.ts` — the measured catalog build (30 entries, provenance-pinned).
 
 Every guard listed in the Features table (`QDIV0_*` env included) still works exactly as documented — the env families and sidecar file names are unchanged; only their implementation moved to the core.

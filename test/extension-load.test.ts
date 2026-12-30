@@ -20,9 +20,9 @@
  * pi-core's 0.87 internal package (which lacks `openAICompletionsApi`), while a
  * bare SUBPATH import can resolve to a stale hoisted `@earendil-works/pi-ai@
  * 0.85.1` in the extension tree — whose `estimateMessageTokens` crashes on pi
- * 0.87 transcripts. The fix (`src/pi-ai-loader.ts`) derives file URLs from
- * `import.meta.resolve` so every lazy-api import stays bound to the same
- * package instance as the bare-root import.
+ * 0.87 transcripts. Since pi-provider-core 1.12.2 the resolution that keeps
+ * every lazy-api import bound to the same package instance as the bare-root
+ * import ships in the core; this package carries no local loader.
  *
  * Contract enforced here: src/ must not use bare pi-ai subpath specifiers at
  * all (static OR dynamic); the loader derives a file URL from

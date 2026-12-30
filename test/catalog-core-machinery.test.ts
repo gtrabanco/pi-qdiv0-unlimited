@@ -9,9 +9,15 @@
  * (live ids outside the plan are reported, never registered).
  */
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { activateQdiv0ProfileForTest, deactivateQdiv0ProfileForTest } from "./profile-scope.ts";
 import { QDIV0_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { baselineModels, installQdiv0Catalog, QDIV0_PROFILE, resolveCatalog } from "../src/fetch-models.ts";
+
+// The core's attribution strip on the served set throws without an active
+// profile (1.12.2); every `baselineModels`/`resolveCatalog` read builds one.
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
 
 const SOURCE = {
 	providerId: "qdiv0",

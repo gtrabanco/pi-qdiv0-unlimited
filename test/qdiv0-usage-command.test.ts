@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { activateQdiv0ProfileForTest, deactivateQdiv0ProfileForTest } from "./profile-scope.ts";
 import {
 	CREDITS_TIMEOUT_MS,
 	buildCreditsMessage,
@@ -10,6 +11,11 @@ import {
 	registerQdiv0UsageCommand,
 	type CreditsReport,
 } from "../src/usage.ts";
+
+// The core's attribution read throws without an active profile (1.12.2);
+// `fetchUsageReport` attaches the X-Pi-Provider header per request.
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
 
 // ── Harness ───────────────────────────────────────────────────────────────
 

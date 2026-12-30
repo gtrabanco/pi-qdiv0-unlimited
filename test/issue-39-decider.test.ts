@@ -130,7 +130,7 @@ describe("R4 classifier registration and decider routing", () => {
 			const standard = await routeOnce(registered, "fix this typo", undefined, requests);
 			expect(standard.model.id).toBe("unlimited:qwen/qwen4-35b");
 			expect(requests.filter((r) => r.url.endsWith("/systemone"))).toHaveLength(1);
-			expect(requests[0]?.body?.model).toBe("public:clef-2");
+			expect(requests[0]?.body?.model).toBe("subscription:cloudflare/clef-2");
 			// Same session branch: the stored state skips classifying again.
 			const continuation = await routeOnce(registered, "fix this typo", standard.state, requests);
 			expect(continuation.model.id).toBe("unlimited:qwen/qwen4-35b");
@@ -147,13 +147,13 @@ describe("R4 classifier registration and decider routing", () => {
 		});
 	});
 
-	test("no pin keeps the default decider order (public:clef-2 first)", async () => {
+	test("no pin keeps the default plan decider order (subscription clef-2 first)", async () => {
 		await withBoot(undefined, async (registered) => {
 			const requests: CapturedRequest[] = [];
 			const result = await routeOnce(registered, "fix this typo", undefined, requests);
 			expect(result.model.id).toBe("unlimited:qwen/qwen4-35b");
 			expect(requests.filter((r) => r.url.endsWith("/systemone"))).toHaveLength(1);
-			expect(requests[0]?.body?.model).toBe("public:clef-2");
+			expect(requests[0]?.body?.model).toBe("subscription:cloudflare/clef-2");
 		});
 	});
 

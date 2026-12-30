@@ -25,10 +25,13 @@
  *
  * The decider is resolved per routing call (cheap registry lookups), with
  * the availability precedence from src/decision-router.ts: a config-pinned
- * decider wins, else the first provider in the precedence list that serves
- * a System One classifier — a provider that already ships the classifier
- * keeps serving it; only when nobody has one does this package contribute
- * its own.
+ * decider wins, else the plan candidates (`subscription:cloudflare/clef-2`,
+ * then `subscription:cloudflare/clef-flash`) — a provider that already ships
+ * the classifier keeps serving it; only when nobody has one does this
+ * package contribute its own. A failing first decider falls through to the
+ * next candidate, equal standard/complex models skip the call, privacy mode
+ * skips the unmasked decider entirely, and a missing decision never falls to
+ * a credit-priced complex model.
  */
 
 import type { ExtensionAPI, ExtensionContext, ModelRoute, ModelRouteRequest } from "@earendil-works/pi-coding-agent";
@@ -40,9 +43,11 @@ import {
 	DECIDER_PROVIDER_PRECEDENCE,
 	STANDARD_DEFAULT_LADDER,
 	classifyComplexity,
+	isUnlimitedModel,
 	lastUserText,
-	resolveDecider,
+	resolveDeciderCandidates,
 	resolvePhaseModels,
+	resolveUnlimitedFallback,
 	shouldClassify,
 	type RoutePhase,
 	type RouterState,
@@ -50,6 +55,7 @@ import {
 import { resolveRouterConfig, loadQdiv0Config, QDIV0_CONFIG_FILE, type ResolvedRouterConfig } from "./qdiv0-config.ts";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isPiWebHost } from "./pi-web-host.ts";
+import { isPrivacyModeActive } from "./privacy-mode.ts";
 
 /** Provider id the virtual model is listed under (matches the physical catalog). */
 export const ROUTER_PROVIDER_ID = "qdiv0";
@@ -70,22 +76,6 @@ interface RoutableContext {
 		classify(model: unknown, context: unknown, options?: unknown): Promise<unknown>;
 		getProviderAuthStatus(provider: string): { configured?: boolean } | undefined;
 	};
-}
-
-/**
- * Resolve the decider for this request through the shared resolver: the
- * config-pinned provider, else the first provider in precedence that has the
- * classifier model registered AND a configured auth status. The bound
- * implementation is the registry's own `classify` (pi dispatches on
- * `model.api` to the serving provider). Returns undefined when nothing
- * qualifies — the caller falls back without spending a credit.
- */
-function resolveDeciderFor(config: ResolvedRouterConfig, ctx: RoutableContext) {
-	return resolveDecider(
-		ctx.modelRegistry as never,
-		config,
-		config.deciderProvider === "qdiv0" ? ["qdiv0"] : DECIDER_PROVIDER_PRECEDENCE,
-	);
 }
 
 export interface AutoRouterDeps {
@@ -133,20 +123,24 @@ export function registerQdiv0AutoRouter(pi: ExtensionAPI, deps: AutoRouterDeps =
 		input: ["text", "image"],
 		async route(request: ModelRouteRequest<RouterState>, ctx: ExtensionContext): Promise<ModelRoute<RouterState>> {
 			const registry = ctx.modelRegistry as unknown as RoutableContext["modelRegistry"];
-			const phases = resolvePhaseModels(
-				config,
-				(providerId, modelId) => registry.find(providerId, modelId) as Model<"openai-completions"> | undefined,
-			);
+			const findModel = (providerId: string, modelId: string) =>
+				registry.find(providerId, modelId) as Model<"openai-completions"> | undefined;
+			const phases = resolvePhaseModels(config, findModel);
 			const existing = request.state;
+			const existingModel = existing
+				? (findModel(ROUTER_PROVIDER_ID, existing.model) ??
+					(existing.phase === "complex" ? phases.complex : phases.standard))
+				: undefined;
+			// A fallback must never land on a configured credit-priced model:
+			// unlimited tier is the safe floor when no decision happens.
+			const safeFallback = (): Model<"openai-completions"> =>
+				isUnlimitedModel(phases.complex) ? phases.complex : resolveUnlimitedFallback(findModel);
 
-			// Requests outside the agent loop (compaction summaries, extension
-			// calls) never classify and carry no state — they go to the complex
-			// model like the jev-router pattern does with its cheap model.
-			if (request.reason === "direct" || !shouldClassify(config.policy, existing !== undefined)) {
-				// No classification: keep an existing phase, or fall back to the
-				// complex model for stateless requests (`never` policy and
-				// `direct` requests both land here).
-				const model = existing ? (existing.phase === "complex" ? phases.complex : phases.standard) : phases.complex;
+			// Privacy mode masks only the chat/responses endpoints; the decider
+			// endpoint is not masked (QDivZero confirmed 2026-12-30), so the
+			// decision is skipped while privacy mode is on.
+			if (isPrivacyModeActive()) {
+				const model = existingModel && isUnlimitedModel(existingModel) ? existingModel : safeFallback();
 				return {
 					model,
 					thinkingLevel: request.thinkingLevel,
@@ -154,12 +148,36 @@ export function registerQdiv0AutoRouter(pi: ExtensionAPI, deps: AutoRouterDeps =
 				};
 			}
 
+			// Rule 1: when both phases resolve to the same model, the decision
+			// changes nothing (Lite/Basic default ladders) — skip the call.
+			if (phases.standard.id === phases.complex.id) {
+				return {
+					model: existingModel ?? phases.standard,
+					thinkingLevel: request.thinkingLevel,
+					...(existing ? {} : { state: undefined }),
+				};
+			}
+
+			// Requests outside the agent loop (compaction summaries, extension
+			// calls) never classify; no decision means the safe unlimited floor.
+			if (request.reason === "direct" || !shouldClassify(config.policy, existing !== undefined)) {
+				return {
+					model: existingModel ?? safeFallback(),
+					thinkingLevel: request.thinkingLevel,
+					...(existing ? {} : { state: undefined }),
+				};
+			}
+
 			let phase: RoutePhase | undefined;
-			const decider = resolveDeciderFor(config, ctx as unknown as RoutableContext);
-			if (!decider) {
+			const deciders = resolveDeciderCandidates(
+				registry as never,
+				config,
+				config.deciderProvider === "qdiv0" ? ["qdiv0"] : DECIDER_PROVIDER_PRECEDENCE,
+			);
+			if (deciders.length === 0) {
 				if (config.deciderProvider === "qdiv0") {
 					console.warn(
-						`[pi-qdiv0-unlimited] router.decider pinned to qdiv0 but ${config.deciderModel ?? DECIDER_MODEL_ID} is not registered/configured; routing to the complex model`,
+						`[pi-qdiv0-unlimited] router.decider pinned to qdiv0 but ${config.deciderModel ?? DECIDER_MODEL_ID} is not registered/configured; routing to the unlimited fallback model`,
 					);
 				}
 			} else {
@@ -167,21 +185,25 @@ export function registerQdiv0AutoRouter(pi: ExtensionAPI, deps: AutoRouterDeps =
 				// provider; the request's own signal aborts with the turn. Bound
 				// to the registry: a detached method reference runs with `this`
 				// undefined and every decision dies on the first property read
-				// (measured live 2026-12-10).
-				phase = await classifyComplexity(
-					registry.classify.bind(registry) as never,
-					decider.model as never,
-					lastUserText(request.messages as never),
-					config.classifyTimeoutMs,
-					request.signal,
-				);
+				// (measured live 2026-12-10). Try the plan deciders in order so a
+				// failing first one falls through to the next candidate.
+				for (const decider of deciders) {
+					phase = await classifyComplexity(
+						registry.classify.bind(registry) as never,
+						decider.model as never,
+						lastUserText(request.messages as never),
+						config.classifyTimeoutMs,
+						request.signal,
+					);
+					if (phase) break;
+				}
 			}
 
-			// Fallback: no decider, a timeout, or an unparsable answer routes to
-			// the complex model and stores that phase, so the session pays for
-			// the classification at most once even when it failed.
+			// Fallback: no decider, a timeout, or an unparsable answer uses the
+			// unlimited floor (never a configured credit-priced complex model)
+			// and stores the phase with the concrete fallback id.
 			const chosen = phase ?? "complex";
-			const model = chosen === "complex" ? phases.complex : phases.standard;
+			const model = phase ? (chosen === "complex" ? phases.complex : phases.standard) : safeFallback();
 			return {
 				model,
 				thinkingLevel: request.thinkingLevel,

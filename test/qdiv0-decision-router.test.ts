@@ -44,10 +44,13 @@ describe("decider precedence (availability)", () => {
 		expect([...DECIDER_PROVIDER_PRECEDENCE]).toEqual(["qdiv0"]);
 	});
 
-	test("the preferred decider is public:clef-2 with the plan's clef-flash as the credit-free fallback", () => {
-		expect(DECIDER_MODEL_ID).toBe("public:clef-2");
+	test("the preferred decider is the plan's subscription clef-2 with clef-flash as the fallback", () => {
+		expect(DECIDER_MODEL_ID).toBe("subscription:cloudflare/clef-2");
 		expect(DECIDER_FALLBACK_MODEL_ID).toBe("subscription:cloudflare/clef-flash");
-		expect([...DECIDER_MODEL_CANDIDATES]).toEqual(["public:clef-2", "subscription:cloudflare/clef-flash"]);
+		expect([...DECIDER_MODEL_CANDIDATES]).toEqual([
+			"subscription:cloudflare/clef-2",
+			"subscription:cloudflare/clef-flash",
+		]);
 	});
 
 	test("findDeciderModel prefers clef-2 and falls back to clef-flash per provider", () => {
@@ -64,7 +67,7 @@ describe("decider precedence (availability)", () => {
 				(DECIDER_MODEL_CANDIDATES as readonly string[]).includes(id) ? classifier(id, provider) : undefined,
 			getProviderAuthStatus: () => ({ configured: true }),
 		};
-		expect(findDeciderModel(both as never, "qdiv0")?.id).toBe("public:clef-2");
+		expect(findDeciderModel(both as never, "qdiv0")?.id).toBe("subscription:cloudflare/clef-2");
 		// Only clef-flash registered -> the fallback answers, no registry change needed.
 		const fallbackOnly = {
 			findOfType: (_t: string, _provider: string, id: string) =>

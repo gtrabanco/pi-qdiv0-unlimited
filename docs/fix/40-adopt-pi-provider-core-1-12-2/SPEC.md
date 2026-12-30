@@ -177,3 +177,23 @@ and leg 1 (P1) dispatched as the seeding turn's final action. Recorded in decisi
 - 2026-12-30 (relay leg 1, P1) — owner seam answer relay legs (2026-12-30); head **d3e02df**: pin ^1.12.2 + lockfile; the 19 profile-free attribution rows prelude under `activateQdiv0ProfileForTest` (assertions byte-identical, decisions.md carries the path-protection record); `resolveTypesafeSystemOneApi` re-pointed to the core's published seam and the whole local pi-ai-loader module retired (−350 LOC — no importer remained; the core resolves both the classifier factory and the streaming API);
   `src/index.ts` re-exports the shared-decider seam (facts-only); README pin line EN/ES + architecture rows; changeset `.changesets/2026-12-30-fix-ad1038f4.md`; gate all green (259/0, check/typecheck/fmt clean, lint count = baseline warnings, regen timestamp-only). P1 closes.
   Next: P2 close-out leg — push, PR (`Closes #40`), `/review-change` receipt at the PR head, `runner relay check` PASS, `State: Complete`.
+- 2026-12-30 (relay leg 2, P2 + coherence review) — branch pushed at `21b21dc` and PR #41 opened with `Closes #40` + this unit doc as the verification record; fused review run (compressed lane) at `21b21dc`: cycle 1 found 6 material docs/schema findings (F1–F6) plus 2 report-notes, all folded at `51fccd2`; cycle 2 delta re-review PASS; fix-index row settled `done · [#41]`; PR body carries the verification record. P2 closes.
+
+### Review record (fused review run, compressed lane)
+
+- **R1** — 2026-12-30, REVIEW-RAN · HEAD 21b21dc7f8a8ec2404e2b0b222ab716422aa5f0e · cycle 1, state open — verdict REVIEW-FAIL pending fold. Model distinct from the implementer's (pre-spec implementer `glm-5.3-flash`; this run on `deepseek-v4.1-flash-1214`). Axes fused inline: code, security, verify, perf, brand; skipped design/a11y/seo (no web/UI surface). Structural: `unit-doc validate` exited 1 (F2), `ceremony review cite` degraded (docs/workflow/GATE_INVENTORY.md is absent in this repo, same as #34), `self-supervising-diff` clean on the branch diff (stale workflow-repo surfaces named, not this tree's bytes), AC section hash unchanged from triage.
+- **V1** — 2026-12-30, F1–F6 confirmed at `21b21dc` by direct read / reproduced commands: F1 README EN/ES claimed the local pi-ai-loader file survives (file absent, `git ls-files` empty; EN fetch-models row unmirrored); F2 `## Evidence` + `## Progress log` are foreign to the compressed shape (validate + verify refused); F3 SPEC Impact/Progress log omitted the loader retirement + falsely kept the streaming resolver; F4 decisions.md duplicated a truncated Q2 block; F5 `test/extension-load.test.ts:23` comment named the deleted loader as the fix; F6 changeset claimed "src/ untouched" while the branch re-points and retires source. Report-notes (not folded): `scripts/models.generated.ts` carries a timestamp-only churn committed at `d3e02df` (pre-push reverts it on a clean tree); gate-citation inventory absent.
+- **F1** — 2026-12-30, folded at `51fccd2` (brand): README.md:231,236 + README.es.md:235 — deleted-loader bullets removed, EN fetch-models clause removed; heading parity holds.
+- **F2** — 2026-12-30, folded at `51fccd2` (verify): SPEC.md — Evidence + Progress log moved under `## Log` as `###` sections; `unit-doc validate` + `verify` both ok, AC hash unchanged.
+- **F3** — 2026-12-30, folded at `51fccd2` (brand): SPEC.md Impact/Progress log corrected (loader retirement recorded, no "streaming resolver stays"); AC4 evidence refreshed.
+- **F4** — 2026-12-30, folded at `51fccd2` (brand): decisions.md duplicate truncated Q2 removed.
+- **F5** — 2026-12-30, folded at `51fccd2` (code): test/extension-load.test.ts:23 comment updated to the core-owned resolution.
+- **F6** — 2026-12-30, folded at `51fccd2` (brand): changeset wording aligned to the released surface.
+- **R2** — 2026-12-30, REVIEW-RAN · HEAD 51fccd2e10006338721d2861a945b0e4ec3d6924 · delta re-review cycle 2 — folded rows F1–F6 re-verified at their cited locations, fold delta bounded (7 files, +20/−26, no width/size trigger), gate green at the fold head (`bun test` 259/0, check/typecheck/fmt clean, lint 0 errors, catalog regen timestamp-only, README parity), AC hash unchanged — verdict PASS.
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 6 material, 2 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```

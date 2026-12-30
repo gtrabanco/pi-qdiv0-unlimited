@@ -37,7 +37,8 @@
   byte-identical; the path-protection-records@1 justification is recorded in the
   unit's decisions.md (the gate initially blocked the catalog corpus edit as a
   protected path; the recorded answer is allow-with-justification, logged here per
-  the packet gate).
+  the packet gate). The packet's own bash-append was also refused — the guard
+  named the legitimate write/edit path; this file was rewritten through it.
 - Re-pointed `resolveTypesafeSystemOneApi` to the core's published seam (the
   package's only consumer was src/index.ts; the local `src/pi-ai-loader.ts`
   classifier half retired, −350 LOC — measured the 1.12.2 signature identical).
@@ -57,4 +58,10 @@
 - Next: leg 2 = P2 close-out + the coherence review the triage's final duty names
   (push, PR `Closes #40` with the unit doc as verification record,
   /review-change receipt at the PR head, baton `Review:` line,
-  `runner relay check` PASS, `State: Complete`).
+  `runner relay check` PASS, `State: Complete`). Dispatch note: `relay tiers`
+  exit 2 on the pending leg (`$.commands.execute-phase` unconfigured — no model
+  reference); the operator names the model at dispatch per §Model routing, the
+  repair the leg-1 dispatch already used. `relay check` PASS at fp 69252209
+  after the baton cursor moved to `Legs: 1 → 2 · Phase: P1` (the leg-exit shape
+  the checker; the pre-check FAIL at `Legs: none → 1` was the same cursor rule,
+  not packet damage).

@@ -35,7 +35,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { resolveQdiv0ApiKey, resolveStoredQdiv0ApiKey, QDIV0_API_KEY_ENV } from "./api-key.ts";
@@ -220,14 +220,24 @@ function statSyncSafe(path: string): boolean {
 /** Read a local file for edit/attach, refusing anything outside the workspace. */
 export function readLocalFile(path: string, maxBytes: number): Uint8Array {
 	const resolved = resolve(path);
-	if (!isAbsolute(path) || !resolved.startsWith(process.cwd() + sep)) {
+	// Compare real paths: on macOS /tmp and TMPDIR are symlinks under /private,
+	// so the lexical path can differ from process.cwd()'s real path even for a
+	// file inside the workspace. Real paths also refuse symlink escapes.
+	const workingDir = realpathSync(process.cwd());
+	let realResolved = resolved;
+	try {
+		realResolved = realpathSync(resolved);
+	} catch {
+		// A missing file keeps the lexical path; statSync below reports it.
+	}
+	if (!isAbsolute(path) || (realResolved !== workingDir && !realResolved.startsWith(workingDir + sep))) {
 		throw new Error(`QDivZero tool failed: "${path}" must be an absolute path inside the session working directory`);
 	}
-	const stat = statSync(resolved);
+	const stat = statSync(realResolved);
 	if (!stat.isFile()) throw new Error(`QDivZero tool failed: "${path}" is not a regular file`);
 	if (stat.size > maxBytes)
 		throw new Error(`QDivZero tool failed: "${path}" is ${stat.size} bytes, above the ${maxBytes} limit`);
-	return new Uint8Array(readFileSync(resolved));
+	return new Uint8Array(readFileSync(realResolved));
 }
 
 // ── response parsing ─────────────────────────────────────────────────────

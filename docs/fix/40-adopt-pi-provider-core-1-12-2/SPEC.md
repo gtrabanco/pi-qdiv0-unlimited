@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: small
-ac-hash: PENDING
+ac-hash: ce69e6acc22975188039c4cde4ca0880c1bfa093778b7e8d39ed0807e33f229e
 ---
 
 # Issue #40 — adopt pi-provider-core 1.12.2 (parity release)
@@ -16,39 +16,25 @@ Baseline gate: `bun test` → 259 pass / 0 fail / 17 files, ~1.3 s (run 2026-12-
 ## Objective
 
 Adopt `pi-provider-core@1.12.2` (published 2026-12-30, SHA `6fa13b24`) — the
-upstream release whose parity notice is issue #40's body. The contract stays the
-one issue #34 settled: `src/` untouched-compiles, the measured catalog is this
-package's, every other surface is the core's. What 1.12.2 publishes that this
-package consumes ships today: the shared decider primitive (overlay/retry,
-cold-jump, tool policy, mid-conversation, compaction — with preserved
-fallbacks), the classifier catalog contract, the #43 five forgotten catalog
-exports + the 14-name live-capabilities API, the **published-contract**
-attribution behaviour (opt-out family `<PREFIX>_NO_ATTRIBUTION` → bare
-`NO_ATTRIBUTION` → `PI_CORE_NO_ATTRIBUTION`; header value drops the npm scope
-glyph), the dedicated-pass sanitizer composition, the sync sidecar sink, the
-settings-key seam and the lazy mid-convo guard's settle-once `result()`.
-
-## Why
-
-- Pi-parity lands upstream once (issue #34's owner order); every `bun install`
-  pin movement is the package's only parity act for it. The published tarball
-  exists (2.9 MB, SHA-verified), the git tag `v1.12.2` is stamped, and the
-  release run 52813247924 finished success — the adoption is not a guess.
-- The measured probe roster (pre-spec, 6 probes, 2026-12-30) pins exactly one
-  consumer-visible contract change: `providerAttributionHeaderValue()` moved
-  its `activeProfile()` read outside its try/catch, so a profile-free read now
-  throws. 19 of the suite's test rows (12 usage + 7 catalog) read it without an
-  active profile — they predate the profile-scope discipline three other
-  corpora already follow; the fix is the test prelude, not a src change.
-
-## User outcome
-
-Every consumer of this package inherits the core 1.12.2 behaviour on the same
-catalog: the decider's silent fallbacks hold, the attribution opt-out honours
-the bare `NO_ATTRIBUTION` name, classifier rows stay out of every chat surface
-by the core's own type filter, and `bun install` after this PR resolves 1.12.2
-instead of 1.12.1. Nothing else about `/model` lists, credit pricing or the
-multimodal tools changes.
+upstream release whose parity notice is issue #40's body; the pin move is the
+package's only parity act (issue #34's owner order). The contract stays the one
+#34 settled: `src/` untouched-compiles, the measured catalog is this package's,
+every other surface is the core's. What 1.12.2 publishes that this package
+consumes: the shared decider primitive (overlay/retry, cold-jump, tool policy,
+mid-conversation, compaction — preserved fallbacks), the classifier catalog
+contract, the #43 five forgotten catalog exports + the 14-name live-caps API,
+the published-contract attribution behaviour (opt-out family
+`<PREFIX>_NO_ATTRIBUTION` → bare `NO_ATTRIBUTION` → `PI_CORE_NO_ATTRIBUTION`;
+header value drops the npm scope glyph), the dedicated-pass sanitizer
+composition, the sync sidecar sink, the settings-key seam and the lazy
+mid-convo guard's settle-once `result()`. Users inherit all of it on the same
+catalog; `/model` lists, credit pricing and the multimodal tools do not change.
+The measured probe roster (pre-spec, 6 probes, 2026-12-30) pins exactly one
+consumer-visible contract change: `providerAttributionHeaderValue()` moved its
+`activeProfile()` read outside its try/catch, so a profile-free read now
+throws; 19 of the suite's test rows (12 usage + 7 catalog) read it without an
+active profile — they predate the profile-scope discipline three other corpora
+already follow, so the fix is the test prelude, not a src change.
 
 ## Acceptance criteria
 
@@ -132,14 +118,10 @@ carries the full measured probe roster:
 - O2 — No live probe runs in this unit (quota-gated; pre-spec default) —
   static; no evidence row possible, recorded as an evidenced n/a at close.
 
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-
 ## Log
 
 - **L1** — 2026-12-30, unit lane opened issue #40 (adopt pi-provider-core 1.12.2); tier `standard`, resolved relay seam `ask` (global config carries "ask"; shipped default reads "relays").
+- 2026-12-30 — unit doc created; pre-spec measured (7 rows, 0 questions); triage pasted; packet seeded (Draft, awaiting the seam answer); baseline gate green (`bun test` 259/0 ×17 files, check/fmt clean).
 
 ### Triaged steps
 
@@ -162,10 +144,6 @@ Under `ask` the bootstrap question is owed to the owner — this turn ends with 
 (RELAY.md §Bootstrap step 3; the fingerprint-first `relay check` FAIL on the leg-entry shape
 and the `dispatch: unresolved` route are recorded in the packet's log.md, matching the
 #34 precedent's seeding note).
-
-## Progress log
-
-- 2026-12-30 — unit doc created; pre-spec measured (7 rows, 0 questions); triage pasted; packet seeded (Draft, awaiting the seam answer); baseline gate green (`bun test` 259/0 ×17 files, check/fmt clean).
 
 ## Next
 

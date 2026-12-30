@@ -228,12 +228,11 @@ This package is a **catalog + identity layer** over [pi-provider-core](https://g
 
 - `src/qdiv0-catalog.ts` — the identity: `QDIV0_PROFILE` (env families, sidecar names, the measured generic-400 signal) and `installQdiv0Catalog()` (the generated snapshot into the core's `setCatalogAccess` + `setCatalogMeta` seams, plus the System One `baselineClassifierModels`).
 - `src/index.ts` — the recipe in order: `activateProfile` → `installQdiv0Catalog` → `createNanCompatibleProvider` (the full core defense chain) with the classifier factory and the account-default recommendation → the `qdiv0/auto` router → the multimodal tools → the commands (core-owned `/qdiv0-debug` + `/qdiv0-settings`, package-owned `/qdiv0-usage`) → the core's idle watchdog.
-- `src/fetch-models.ts` — the public re-export of the core's catalog surface (`baselineModels`, `resolveCatalog`, overlay machinery) plus the QDivZero entry type (`type: "classifier"`, measured `inputLimits`); `src/pi-ai-loader.ts` shrank with 1.12.2 — the core now publishes the classifier resolver, and the file keeps only the openai-completions streaming resolver it still owns.
+- `src/fetch-models.ts` — the public re-export of the core's catalog surface (`baselineModels`, `resolveCatalog`, overlay machinery) plus the QDivZero entry type (`type: "classifier"`, measured `inputLimits`).
 - `src/decision-router.ts` + `src/auto-router.ts` — the measured routing product: the decider candidacy (clef-2 preferred, clef-flash execution-priced fallback), the credit-free ladders and the `qdiv0/auto` virtual model registration.
 - `src/platform-features.ts` — the staged-attachment drain for `qdiv0_attach_document` (last-user-message `file` parts) composing over the core's platform-tool/paranoid resolvers.
 - `src/usage.ts` — `/qdiv0-usage`: the credits-pool client (`GET /v1/billing/subscriptions/credits`) and its rendered report. The plan has no `/v1/usage` consumption endpoint (measured 2026-12-09), which is why the core's usage command is not registered here.
 - `src/qdiv0-tools.ts` + `src/qdiv0-tool-defs.ts` — the native multimodal tools (image generation/edit, video, document staging).
-- `src/pi-ai-loader.ts` — the openai-completions streaming API resolution from the host pi-ai instance (inherited as-is; since 1.12.2 the System One classifier factory resolution ships in pi-provider-core).
 - `scripts/manual-overrides.ts` + `scripts/generate-models.ts` — the measured catalog build (30 entries, provenance-pinned).
 
 Every guard listed in the Features table (`QDIV0_*` env included) still works exactly as documented — the env families and sidecar file names are unchanged; only their implementation moved to the core.

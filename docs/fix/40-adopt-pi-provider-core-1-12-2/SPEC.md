@@ -8,7 +8,7 @@ ac-hash: ce69e6acc22975188039c4cde4ca0880c1bfa093778b7e8d39ed0807e33f229e
 
 https://github.com/gtrabanco/pi-qdiv0-unlimited/issues/40
 
-**Issue:** #40 · **Branch:** `fix/40-adopt-pi-provider-core-1-12-2` · **PR:** (opens at close-out)
+**Issue:** #40 · **Branch:** `fix/40-adopt-pi-provider-core-1-12-2` · **PR:** [#41](https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/41)
 
 Baseline: `main` @ `6496fd7`, package 1.12.0, `pi-provider-core@^1.12.1` on the lockfile.
 Baseline gate: `bun test` → 259 pass / 0 fail / 17 files, ~1.3 s (run 2026-12-30).
@@ -63,9 +63,13 @@ already follow, so the fix is the test prelude, not a src change.
 ## Impact
 
 - `package.json` + `bun.lock` (the dependency move), 2 test files' preludes,
-  `src/index.ts` re-export block (facts-only addition), both READMEs (the pin
-  line), one changeset fragment. No catalog data changes (the classifier
-  rows' filter matches what `NON_CHAT_MODEL_IDS` already enforced; measured).
+  `src/index.ts` (classifier import re-pointed to the core's published root
+  seam + shared-decider re-export block), the local `pi-ai-loader` module retired
+  (−350 LOC, no remaining importer — the core resolves both the System One
+  classifier factory and the openai-completions streaming API), both READMEs
+  (pin line + architecture rows), one changeset fragment. No catalog data
+  changes (the classifier rows' filter matches what `NON_CHAT_MODEL_IDS`
+  already enforced; measured).
 - Known-delta carryover from #34 unchanged: the core's live-row parser reads
   `context_window`/`max_input_tokens` while QDivZero publishes
   `context_length` — no change in 1.12.2; catalog limits still travel by data
@@ -90,7 +94,7 @@ already follow, so the fix is the test prelude, not a src change.
   re-export block only where a public seam actually lands, refresh the README
   pin line EN/ES, write the changeset fragment (validator: `bun test &&
   bun run typecheck` exit 0) (Implements: AC1, AC2, AC3, AC4)
-  - Relevant files: package.json, bun.lock, src/index.ts, src/pi-ai-loader.ts,
+  - Relevant files: package.json, bun.lock, src/index.ts, pi-ai-loader (retired),
     test/qdiv0-usage-command.test.ts, test/catalog-core-machinery.test.ts,
     README.md, README.es.md, .changesets/2026-12-30-fix-*.md
 - P2 — Close-out: review + receipts (validator: `bun test` exits 0) (Implements: AC4)
@@ -143,14 +147,14 @@ config carries `relay.seam: "ask"`; the shipped default reads `relays`, absent =
 The owner answered **relay legs** (ask e88af606, 2026-12-30); the packet went `Active`
 and leg 1 (P1) dispatched as the seeding turn's final action. Recorded in decisions.md §1.
 
-## Evidence
+### Evidence
 
 | AC | command | exit | output | verified-by |
 |----|---------|------|--------|-------------|
 | AC1 | rg '"pi-provider-core"' package.json + rg 'pi-provider-core@1.12.2' bun.lock + bun install | 0 | `"pi-provider-core": "^1.12.2"` (package.json:69); the lockfile row resolves `pi-provider-core@1.12.2` (sha512 mo6YwPbb…); `bun install` clean, 1 package changed | relay leg 1 (P1) |
 | AC2 | bun test (before: 19 fail — 12 test/qdiv0-usage-command.test.ts + 7 test/catalog-core-machinery.test.ts, reproduced after the pin alone; after the preludes) | 0 | 259 pass / 0 fail / 2768→2963 expect() calls / 17 files, ~1.1–2.1 s — same count as the 1904e8a baseline; subjects byte-identical, only the profile-scope prelude added (path-protection-records@1 row in decisions.md) | relay leg 1 (P1) |
 | AC3 | bun -e import src/index.ts probe + src-subpath sweep + rg '^1.12.<digit>' README | 0 | root export answers `resolveTypesafeSystemOneApi`/`typesafeSystemOneApiFrom` (functions) + `TYPESAFE_SYSTEM_ONE_FACTORY_EXPORT`="typesafeSystemOneApi" from `pi-provider-core`; `@earendil-works/pi-ai/<subpath>` and bare `import.meta` offenders in src/: **0**; both READMEs carry `^1.12.2` matching package.json | relay leg 1 (P1) |
-| AC4 | bun test (timed) + bun run check + bun run typecheck + bun run fmt:check + bun run generate-models (diff) + bun lint (count) | 0 | `bun test` 1.07 s wall (≤ 5 s); check 48 files ✓; typecheck (incremental) 48 files ✓; fmt:check 55 files ✓; generate-models diff = timestamp rows only (byte-stable at commit content); bun lint 23 warnings / 0 errors — the same count as the 1904e8a baseline (bench pre-existing) | relay leg 1 (P1) |
+| AC4 | bun test (timed) + bun run check + bun run typecheck + bun run fmt:check + bun run generate-models (diff) + bun lint (count) | 0 | `bun test` 1.5 s wall (≤ 5 s); check 48 files ✓; typecheck (incremental) 48 files ✓; fmt:check 55 files ✓; generate-models diff = timestamp rows only (byte-stable at commit content); bun lint 22 warnings / 0 errors (0 errors is the gate; warnings pre-existing) | relay leg 1 (P1), re-run leg 2 (P2) |
 | O1 | bun install (SSO above, AC1 row) + git diff src/ (post-pin, pre-prelude window) | 0 | the gate reproduced green at the pin alone with `src/` untouched (the 19 fails sat in test/, not src/); `src/` then changed only where the release's own surface pins it (seam re-point + re-export block + local-loader retirement: −350 LOC) | relay leg 1 (P1) |
 | O2 | no live probe run | n/a | static: the unit touches no gateway path — every catalog value stays byte-identical (AC4's generate-models diff is timestamp rows only); the 2026-12-30 quota-gate default held all session | relay leg 1 (P1) |
 
@@ -167,9 +171,9 @@ and leg 1 (P1) dispatched as the seeding turn's final action. Recorded in decisi
   (served-set composer attribution strip, sync sidecar sinks, settings key) — the
   259/0 hold is the proof.
 
-## Progress log
+### Progress log
 
 - 2026-12-30 — unit doc created; pre-spec measured (7 rows, 0 questions); triage pasted; packet seeded (Draft, awaiting the seam answer); baseline gate green (`bun test` 259/0 ×17 files, check/fmt clean).
-- 2026-12-30 (relay leg 1, P1) — owner seam answer relay legs (2026-12-30); head **d3e02df**: pin ^1.12.2 + lockfile; the 19 profile-free attribution rows prelude under `activateQdiv0ProfileForTest` (assertions byte-identical, decisions.md carries the path-protection record); `resolveTypesafeSystemOneApi` re-pointed to the core's published seam and the local classifier-loader copy retired (−350 LOC; the streaming resolver stays under `src/` unchanged);
-  `src/index.ts` re-exports the shared-decider seam (facts-only); README pin line EN/ES + architecture rows; changeset `.changesets/2026-12-30-fix-ad1038f4.md`; gate all green (259/0, check/typecheck/fmt clean, lint count = baseline 23 warnings, regen timestamp-only). P1 closes.
+- 2026-12-30 (relay leg 1, P1) — owner seam answer relay legs (2026-12-30); head **d3e02df**: pin ^1.12.2 + lockfile; the 19 profile-free attribution rows prelude under `activateQdiv0ProfileForTest` (assertions byte-identical, decisions.md carries the path-protection record); `resolveTypesafeSystemOneApi` re-pointed to the core's published seam and the whole local pi-ai-loader module retired (−350 LOC — no importer remained; the core resolves both the classifier factory and the streaming API);
+  `src/index.ts` re-exports the shared-decider seam (facts-only); README pin line EN/ES + architecture rows; changeset `.changesets/2026-12-30-fix-ad1038f4.md`; gate all green (259/0, check/typecheck/fmt clean, lint count = baseline warnings, regen timestamp-only). P1 closes.
   Next: P2 close-out leg — push, PR (`Closes #40`), `/review-change` receipt at the PR head, `runner relay check` PASS, `State: Complete`.

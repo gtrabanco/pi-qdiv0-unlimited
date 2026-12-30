@@ -232,7 +232,6 @@ Este paquete es una **capa de catálogo + identidad** sobre [pi-provider-core](h
 - `src/platform-features.ts` — el drenaje de adjuntos preparados por `qdiv0_attach_document` (`file` parts en el último mensaje de usuario) compuesto sobre los resolvers de platform tools/paranoid del core.
 - `src/usage.ts` — `/qdiv0-usage`: el cliente del pool de créditos (`GET /v1/billing/subscriptions/credits`) y su informe. El plan no tiene endpoint de consumo `/v1/usage` (medido 2026-12-09), por eso el comando usage del core no se registra aquí.
 - `src/qdiv0-tools.ts` + `src/qdiv0-tool-defs.ts` — las herramientas multimodales nativas (generación/edición de imagen, vídeo, preparación de documentos).
-- `src/pi-ai-loader.ts` — la resolución de la API de streaming openai-completions desde la instancia pi-ai del host (heredado tal cual; desde 1.12.2 la resolución de la fábrica del classifier System One viaja en pi-provider-core).
 - `scripts/manual-overrides.ts` + `scripts/generate-models.ts` — el build del catálogo medido (30 entradas, provenance fijado).
 
 Cada guard listado en la tabla de Features (incluido el `QDIV0_*` env) sigue funcionando exactamente como está documentado — las familias de env y los nombres de sidecar no cambian; solo su implementación se movió al core.

@@ -10,7 +10,8 @@
  *   - POST /v1/videos            — H3 Lite, clip jobs (480p/768p, 4–15 s),
  *                                  optionally asynchronous
  *   - POST /v1/chat/completions  — document attachment as a `file` content
- *                                  part (`filename` + `file_data` base64), up
+ *                                  part (`file.filename` + raw base64
+ *                                  `file.file_data`), up
  *                                  to 10 files / 50 MiB decoded per request;
  *                                  the gateway extracts text and tables to
  *                                  Markdown with a joint 4 MiB cap that counts

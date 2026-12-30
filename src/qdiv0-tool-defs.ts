@@ -6,7 +6,7 @@
  *   - qdiv0_edit_image      — H3 Image, POST /v1/images/edits (multipart)
  *   - qdiv0_generate_video  — H3 Lite, POST /v1/videos (480p/768p, 4–15 s)
  *   - qdiv0_attach_document — stage a PDF/DOCX/PPTX/XLSX/CSV `file` part
- *                             (filename + base64 file_data) for the next chat
+ *                             (file.filename + raw base64 file.file_data) for the next chat
  *                             request (10 files / 50 MiB per request, 4 MiB
  *                             extracted-Markdown cap on the gateway side)
  *

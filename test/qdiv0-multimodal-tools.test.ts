@@ -81,9 +81,13 @@ describe("qdiv0_attach_document + the chat attachment path", () => {
 		expect(Array.isArray(userMessage.content)).toBe(true);
 		const parts = userMessage.content as unknown as Array<Record<string, unknown>>;
 		expect(parts[0]).toEqual({ type: "text", text: "What does the PDF say?" });
-		expect(parts[1]?.type).toBe("file");
-		expect(parts[1]?.filename).toBe("doc.pdf");
-		expect(String(parts[1]?.file_data).startsWith("data:application/octet-stream;base64,")).toBe(true);
+		expect(parts[1]).toEqual({
+			type: "file",
+			file: {
+				filename: "doc.pdf",
+				file_data: Buffer.from("%PDF-1.4 test").toString("base64"),
+			},
+		});
 		// Drain-only: a second request carries nothing.
 		expect(stagedAttachmentCount()).toBe(0);
 		const again = appendStagedAttachments(payload);

@@ -47,8 +47,10 @@ export function appendStagedAttachments(payload: unknown): { payload: unknown; f
 			: [];
 	const parts = attachments.map((attachment) => ({
 		type: "file",
-		filename: attachment.filename,
-		file_data: `data:application/octet-stream;base64,${attachment.fileData}`,
+		file: {
+			filename: attachment.filename,
+			file_data: attachment.fileData,
+		},
 	}));
 	const base =
 		content.length > 0 ? content : [{ type: "text", text: "Read the attached document(s) and answer about them." }];

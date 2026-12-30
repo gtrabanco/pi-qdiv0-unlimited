@@ -158,8 +158,13 @@ describe("R3 document attachment through the registered provider", () => {
 		expect(mock.requests).toHaveLength(2);
 		const first = fileParts(mock.requests[0]?.body);
 		expect(first).toHaveLength(1);
-		expect(first[0]?.filename).toBe("notes.csv");
-		expect(String(first[0]?.file_data)).toContain("data:application/octet-stream;base64,");
+		expect(first[0]).toEqual({
+			type: "file",
+			file: {
+				filename: "notes.csv",
+				file_data: Buffer.from("key,value\nanswer,42\n", "utf8").toString("base64"),
+			},
+		});
 		expect(fileParts(mock.requests[1]?.body)).toHaveLength(0);
 	});
 });

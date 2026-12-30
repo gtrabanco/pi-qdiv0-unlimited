@@ -4,14 +4,15 @@
  * temp output dir, no network (test/network-guard.ts).
  */
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { qdiv0MultimodalTools, stagedAttachmentCount, takeStagedAttachments } from "../src/qdiv0-tool-defs.ts";
 import { appendStagedAttachments } from "../src/platform-features.ts";
 
 const outputDir = mkdtempSync(join(tmpdir(), "qdiv0-tools-test-"));
-const tempDir = mkdtempSync(join(tmpdir(), "qdiv0-tools-src-"));
+const tempDir = realpathSync(mkdtempSync(join(tmpdir(), "qdiv0-tools-src-")));
+const outsideDir = realpathSync(mkdtempSync(join(tmpdir(), "qdiv0-tools-outside-")));
 // The read gate allows files inside the session working directory only; the
 // tests run with that directory as the cwd and restore it afterwards.
 const originalCwd = process.cwd();
@@ -23,6 +24,7 @@ afterAll(() => {
 	process.env.QDIV0_OUTPUT_DIR = previousEnv.QDIV0_OUTPUT_DIR;
 	rmSync(outputDir, { recursive: true, force: true });
 	rmSync(tempDir, { recursive: true, force: true });
+	rmSync(outsideDir, { recursive: true, force: true });
 });
 
 async function callTool(name: string, params: Record<string, unknown>, signal?: AbortSignal) {
@@ -116,6 +118,25 @@ describe("qdiv0_attach_document + the chat attachment path", () => {
 			{} as never,
 		)) as unknown as { isError?: boolean; details?: { message: string } };
 		expect(result.isError).toBe(true);
+		expect(stagedAttachmentCount()).toBe(0);
+	});
+
+	test("a symlink inside the workspace pointing outside is refused before staging", async () => {
+		takeStagedAttachments();
+		const outside = join(outsideDir, "outside.csv");
+		writeFileSync(outside, "key,value\nanswer,42\n");
+		const link = join(tempDir, "link.csv");
+		symlinkSync(outside, link);
+		const staging = qdiv0MultimodalTools().find((entry) => entry.name === "qdiv0_attach_document")!;
+		const result = (await staging.execute(
+			"c",
+			{ files: [link] } as never,
+			undefined,
+			undefined,
+			{} as never,
+		)) as unknown as { isError?: boolean; details?: { message: string } };
+		expect(result.isError).toBe(true);
+		expect(result.details?.message).toContain("inside the session working directory");
 		expect(stagedAttachmentCount()).toBe(0);
 	});
 });

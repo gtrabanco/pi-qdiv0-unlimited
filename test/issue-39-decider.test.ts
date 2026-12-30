@@ -112,8 +112,14 @@ describe("R4 classifier registration and decider routing", () => {
 			const chatIds = registered.provider.getModels().map((model: any) => model.id);
 			for (const id of CLEF_IDS) expect(chatIds).not.toContain(id);
 			expect(registered.provider.getModels().every((model: any) => model.type !== "classifier")).toBe(true);
-			const allIds = registered.provider.getAllModels().map((model: any) => model.id);
+			const all = registered.provider.getAllModels();
+			const allIds = all.map((model: any) => model.id);
 			for (const id of CLEF_IDS) expect(allIds).toContain(id);
+			const classifierIds = all
+				.filter((model: any) => model.type === "classifier")
+				.map((model: any) => model.id)
+				.sort();
+			expect(classifierIds).toEqual([...CLEF_IDS].sort());
 			expect(typeof registered.provider.classify).toBe("function");
 		});
 	});

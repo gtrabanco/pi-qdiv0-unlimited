@@ -113,14 +113,34 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 	const classifierFactory = (await resolveTypesafeSystemOneApi()) as (() => ProviderClassifier) | undefined;
 	const classifierModels = baselineClassifierModels(QDIV0_CATALOG_SOURCE);
 	const classifierImpl = classifierFactory && classifierModels.length > 0 ? classifierFactory() : undefined;
-	const classifierProvider = classifierImpl
-		? {
-				...coreProvider,
-				classifierApis: ["typesafe-system-one"] as const,
-				classify: (model: never, context: never, options: never) => classifierImpl.classify(model, context, options),
-				getAllModels: () => [...(coreProvider.getAllModels?.() ?? coreProvider.getModels()), ...classifierModels],
-			}
-		: coreProvider;
+	const classifierProvider = (() => {
+		if (!classifierImpl || classifierModels.length === 0) return coreProvider;
+		const coreAll = coreProvider.getAllModels?.() ?? coreProvider.getModels();
+		const existingIds = new Set(
+			coreAll.filter((model) => (model as { type?: string }).type === "classifier").map((model) => model.id),
+		);
+		const missingModels = classifierModels.filter((model) => !existingIds.has(model.id));
+		const coreHasClassify = typeof (coreProvider as { classify?: unknown }).classify === "function";
+		// pi-provider-core 1.12.2 already registers the generated classifier rows
+		// and the System One classify implementation; 1.12.1 does not. Append only
+		// what the core lacks so both versions serve exactly one copy per id.
+		if (missingModels.length === 0 && coreHasClassify) return coreProvider;
+		return {
+			...coreProvider,
+			...(coreHasClassify
+				? {}
+				: {
+						classifierApis: ["typesafe-system-one"] as const,
+						classify: (model: never, context: never, options: never) =>
+							classifierImpl.classify(model, context, options),
+					}),
+			...(missingModels.length > 0
+				? {
+						getAllModels: () => [...(coreProvider.getAllModels?.() ?? coreProvider.getModels()), ...missingModels],
+					}
+				: {}),
+		} as Provider<"openai-completions">;
+	})();
 
 	// Platform features (paranoid headers, web-search/vector tools, staged
 	// document parts) wrap every request. This is the only caller of

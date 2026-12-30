@@ -51,7 +51,9 @@ import {
 } from "pi-provider-core";
 import { registerDebugCommand, registerSettingsCommand } from "pi-provider-core/pi";
 import { QDIV0_CATALOG_SOURCE, baselineClassifierModels } from "./qdiv0-catalog.ts";
-import { resolveTypesafeSystemOneApi } from "./pi-ai-loader.ts";
+// 1.12.2 publishes the System One classifier resolver on the core root (the
+// same `PiAiLoaderHost` seam the local loader carried since issue #8).
+import { resolveTypesafeSystemOneApi } from "pi-provider-core";
 import { resolveRecommendedDefaultModel } from "./qdiv0-config.ts";
 import { QDIV0_PROFILE, installQdiv0Catalog } from "./qdiv0-catalog.ts";
 import { loadQdiv0Config } from "./qdiv0-config.ts";
@@ -326,5 +328,19 @@ export {
 	resetAdmissionState,
 	resolveAdmissionConfig,
 	withAdmissionLayer,
+} from "pi-provider-core";
+/**
+ * The shared-decider seam this package consumes indirectly (1.12.2 added it):
+ * the System One classifier resolver and the pi-ai factory-extraction helpers
+ * the registration path rides. Re-exported, not re-implemented — the live
+ * machinery stays in pi-provider-core.
+ */
+export {
+	TYPESAFE_SYSTEM_ONE_FACTORY_EXPORT,
+	TYPESAFE_SYSTEM_ONE_LAZY_ENTRY,
+	resolveTypesafeSystemOneApi,
+	typesafeSystemOneApiFrom,
+	type PiAiLoaderHost,
+	type TypesafeSystemOneApiFactory,
 } from "pi-provider-core";
 export { PROVIDERS, QDIV0_PROVIDER } from "./providers.ts";

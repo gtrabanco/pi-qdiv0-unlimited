@@ -140,11 +140,36 @@ relay-next: create .agentic-workflow/relays/40-adopt-pi-provider-core-1-12-2/ (c
 
 Relay seam resolution: `runner config get relay.seam --scope resolved` → `ask` (the global
 config carries `relay.seam: "ask"`; the shipped default reads `relays`, absent = decided).
-Under `ask` the bootstrap question is owed to the owner — this turn ends with it
-(RELAY.md §Bootstrap step 3; the fingerprint-first `relay check` FAIL on the leg-entry shape
-and the `dispatch: unresolved` route are recorded in the packet's log.md, matching the
-#34 precedent's seeding note).
+The owner answered **relay legs** (ask e88af606, 2026-12-30); the packet went `Active`
+and leg 1 (P1) dispatched as the seeding turn's final action. Recorded in decisions.md §1.
 
-## Next
+## Evidence
 
-The owner's seam answer decides the execution route: **relay legs** (seed the baton to Active and dispatch leg 1 with the model leg reference named — the cheap tier's route is unconfigured, so the operator names the model per RELAY.md §Model routing) or **inline** (`/execute-phase 40-adopt-pi-provider-core-1-12-2 P1`).
+| AC | command | exit | output | verified-by |
+|----|---------|------|--------|-------------|
+| AC1 | rg '"pi-provider-core"' package.json + rg 'pi-provider-core@1.12.2' bun.lock + bun install | 0 | `"pi-provider-core": "^1.12.2"` (package.json:69); the lockfile row resolves `pi-provider-core@1.12.2` (sha512 mo6YwPbb…); `bun install` clean, 1 package changed | relay leg 1 (P1) |
+| AC2 | bun test (before: 19 fail — 12 test/qdiv0-usage-command.test.ts + 7 test/catalog-core-machinery.test.ts, reproduced after the pin alone; after the preludes) | 0 | 259 pass / 0 fail / 2768→2963 expect() calls / 17 files, ~1.1–2.1 s — same count as the 1904e8a baseline; subjects byte-identical, only the profile-scope prelude added (path-protection-records@1 row in decisions.md) | relay leg 1 (P1) |
+| AC3 | bun -e import src/index.ts probe + src-subpath sweep + rg '^1.12.<digit>' README | 0 | root export answers `resolveTypesafeSystemOneApi`/`typesafeSystemOneApiFrom` (functions) + `TYPESAFE_SYSTEM_ONE_FACTORY_EXPORT`="typesafeSystemOneApi" from `pi-provider-core`; `@earendil-works/pi-ai/<subpath>` and bare `import.meta` offenders in src/: **0**; both READMEs carry `^1.12.2` matching package.json | relay leg 1 (P1) |
+| AC4 | bun test (timed) + bun run check + bun run typecheck + bun run fmt:check + bun run generate-models (diff) + bun lint (count) | 0 | `bun test` 1.07 s wall (≤ 5 s); check 48 files ✓; typecheck (incremental) 48 files ✓; fmt:check 55 files ✓; generate-models diff = timestamp rows only (byte-stable at commit content); bun lint 23 warnings / 0 errors — the same count as the 1904e8a baseline (bench pre-existing) | relay leg 1 (P1) |
+| O1 | bun install (SSO above, AC1 row) + git diff src/ (post-pin, pre-prelude window) | 0 | the gate reproduced green at the pin alone with `src/` untouched (the 19 fails sat in test/, not src/); `src/` then changed only where the release's own surface pins it (seam re-point + re-export block + local-loader retirement: −350 LOC) | relay leg 1 (P1) |
+| O2 | no live probe run | n/a | static: the unit touches no gateway path — every catalog value stays byte-identical (AC4's generate-models diff is timestamp rows only); the 2026-12-30 quota-gate default held all session | relay leg 1 (P1) |
+
+### Post-adoption surface notes (measured this leg, no quota spent)
+
+- 1.12.2 keeps `registerQdiv0AutoRouter` off the published root (d.ts-only seam, the
+  #43 upstream note repeats it); the package-owned `src/auto-router.ts` registration
+  stays as #34's D1 decided.
+- 1.12.2 publishes the classifier-factory resolver with the signature
+  `resolveTypesafeSystemOneApi(host?: PiAiLoaderHost)` — the pre-spec measured the
+  signature identical to the local copy's, so the re-point is drift-free
+  (factory probe through an injected host answered on the 1.12.2 bundle).
+- Everything else 1.12.2 adds lands behind seams this package consumes indirectly
+  (served-set composer attribution strip, sync sidecar sinks, settings key) — the
+  259/0 hold is the proof.
+
+## Progress log
+
+- 2026-12-30 — unit doc created; pre-spec measured (7 rows, 0 questions); triage pasted; packet seeded (Draft, awaiting the seam answer); baseline gate green (`bun test` 259/0 ×17 files, check/fmt clean).
+- 2026-12-30 (relay leg 1, P1) — owner seam answer relay legs (2026-12-30); head **d3e02df**: pin ^1.12.2 + lockfile; the 19 profile-free attribution rows prelude under `activateQdiv0ProfileForTest` (assertions byte-identical, decisions.md carries the path-protection record); `resolveTypesafeSystemOneApi` re-pointed to the core's published seam and the local classifier-loader copy retired (−350 LOC; the streaming resolver stays under `src/` unchanged);
+  `src/index.ts` re-exports the shared-decider seam (facts-only); README pin line EN/ES + architecture rows; changeset `.changesets/2026-12-30-fix-ad1038f4.md`; gate all green (259/0, check/typecheck/fmt clean, lint count = baseline 23 warnings, regen timestamp-only). P1 closes.
+  Next: P2 close-out leg — push, PR (`Closes #40`), `/review-change` receipt at the PR head, `runner relay check` PASS, `State: Complete`.

@@ -6,10 +6,10 @@
  * phase is router state, so the classification happens ONCE per session under
  * the `default` policy — the measured cheap pattern (~0.067 credits per
  * 150 ms decision on the plan's clef-flash; 225k decisions per month in the
- * Pro allowance). Since 2026-12-12 the preferred decider is `public:clef-2`
- * (pay-as-you-go, 220.8 credits/Mtok of input per QDivZero's pricing) with
- * the plan's clef-flash as the credit-free fallback — see
- * DECIDER_MODEL_CANDIDATES.
+ * Pro allowance). The default deciders stay inside the user's plan:
+ * `subscription:cloudflare/clef-2` first, then `subscription:cloudflare/clef-flash`
+ * — see DECIDER_MODEL_CANDIDATES. A `public:` decider (e.g. `public:clef-2`)
+ * is used only when the owner pins it through `router.decider.model`.
  *
  * ## Decider conflict strategy
  *
@@ -21,14 +21,15 @@
  *    `pi-qdiv0-config.json` always wins — the user pinned the decider;
  * 2. `provider: "auto"` (the default) probes, in order, the providers the
  *    HOST registry already has configured and that carry a System One
- *    classifier model (clef-2 preferred, clef-flash as the credit-free
- *    fallback) — a provider that already ships System One keeps serving it,
- *    and this package only contributes its own decider when nobody else
- *    has one. The concrete precedence list is supplied by the caller
- *    (wired in `src/index.ts` from `ctx.modelRegistry`) so this module
- *    stays registry-agnostic and testable;
- * 3. when nothing resolves, the router routes by the fallback rule and
- *    never spends a credit.
+ *    classifier model (plan clef-2 preferred, plan clef-flash as the
+ *    credit-free fallback; the router also falls through on request failure)
+ *    — a provider that already ships System One keeps serving it, and this
+ *    package only contributes its own decider when nobody else has one. The
+ *    concrete precedence list is supplied by the caller (wired in
+ *    `src/index.ts` from `ctx.modelRegistry`) so this module stays
+ *    registry-agnostic and testable;
+ * 3. when nothing resolves, the router routes to an unlimited model and
+ *    never falls to a configured credit-priced complex model.
  *
  * The classifier model itself is a plain `ClassifierModel` (api
  * `typesafe-system-one`, Clef's `imageInput: "images"` form): pi-ai's shared
@@ -41,20 +42,20 @@ import type { ClassifierModel, Model } from "@earendil-works/pi-ai";
 import type { ResolvedRouterConfig, RouterPolicy } from "./qdiv0-config.ts";
 
 /**
- * The preferred physical classifier model id for the decider: Clef 2
- * (launched 2026-12-12, https://qdiv0.com/es/blog/nuevos-modelos-ia-pdf-busqueda-web/).
- * It is a `public:`-tier id — pay-as-you-go credit spend measured in input
- * tokens (220.8 credits/Mtok per the pricing page, 2026-12-12) — so the
- * resolver treats it as PREFERENTIAL, not exclusive: when clef-2 is not
- * available, the plan's clef-flash (execution-priced, included in the
- * membership) answers instead. Pin either id through `router.decider.model`.
+ * The preferred physical classifier model id for the decider: the plan's
+ * `subscription:cloudflare/clef-2` (Clef 2, launched 2026-12-12,
+ * https://qdiv0.com/es/blog/nuevos-modelos-ia-pdf-busqueda-web/). The default
+ * order stays inside the user's plan; a `public:` decider is pay-as-you-go and
+ * is only used when the owner pins it through `router.decider.model` (measured
+ * 2026-12-30: public:clef-2 answered 503, the subscription row answered).
  */
-export const DECIDER_MODEL_ID = "public:clef-2";
+export const DECIDER_MODEL_ID = "subscription:cloudflare/clef-2";
 
 /**
  * The fallback classifier when the preferred one is unavailable: the plan's
  * execution-priced clef-flash (0 credits within the membership's model list).
- * Availability order per provider: clef-2 first, then clef-flash.
+ * Availability order per provider: clef-2 first, then clef-flash; the router
+ * also walks to it when the first decider fails on request.
  */
 export const DECIDER_FALLBACK_MODEL_ID = "subscription:cloudflare/clef-flash";
 
@@ -126,32 +127,66 @@ export function providerConfigured(registry: DeciderRegistry, providerId: string
 }
 
 /**
- * Resolve the decider for one session. `explicit` is the config-pinned
- * provider (or undefined for `auto`); `available` is the ordered list of
- * provider ids the host registry knows (see DECIDER_PROVIDER_PRECEDENCE).
- * A provider qualifies when it registers the classifier model AND its auth
- * status is configured — an unconfigured provider never spends a credit.
- * The classifier implementation itself is resolved lazily by the loader
- * (issue #8 pattern); the caller binds it from the resolved provider/model.
+ * Resolve the ordered decider candidates for one session. `available` is the
+ * ordered list of provider ids the host registry knows (see
+ * DECIDER_PROVIDER_PRECEDENCE). A provider qualifies when it registers the
+ * classifier model AND its auth status is configured — an unconfigured
+ * provider never spends a credit. With no config pin the plan candidates are
+ * returned in order so the router can fall through when one fails; a pin
+ * names ONE exact classifier id (including a public: or subscription: row) and
+ * returns only that candidate.
+ */
+export function resolveDeciderCandidates(
+	registry: DeciderRegistry,
+	config: ResolvedRouterConfig,
+	_availableProviders: readonly string[],
+): ResolvedDecider[] {
+	const wantedProvider = config.deciderProvider === "qdiv0" ? "qdiv0" : undefined;
+	const wantedModel = config.deciderModel;
+	const order = wantedProvider ? [wantedProvider] : [...DECIDER_PROVIDER_PRECEDENCE];
+	const resolved: ResolvedDecider[] = [];
+	for (const providerId of order) {
+		if (!providerConfigured(registry, providerId)) continue;
+		if (wantedModel) {
+			const model = findPinnedDeciderModel(registry, providerId, wantedModel);
+			if (model) resolved.push({ provider: providerId, model, classify: undefined as never });
+			continue;
+		}
+		for (const candidate of DECIDER_MODEL_CANDIDATES) {
+			const model = registry.findOfType?.("classifier", providerId, candidate) as { api?: string } | undefined;
+			if (!model || model.api !== DECIDER_API) continue;
+			resolved.push({
+				provider: providerId,
+				model: model as ClassifierModel<"typesafe-system-one">,
+				classify: undefined as never,
+			});
+		}
+	}
+	return resolved;
+}
+
+/**
+ * Resolve the first available decider for one session (the compatibility
+ * surface). The router uses `resolveDeciderCandidates` so a failing first
+ * decider can fall through to the next plan decider.
  */
 export function resolveDecider(
 	registry: DeciderRegistry,
 	config: ResolvedRouterConfig,
 	availableProviders: readonly string[],
 ): ResolvedDecider | undefined {
-	const wantedProvider = config.deciderProvider === "qdiv0" ? "qdiv0" : undefined;
-	const wantedModel = config.deciderModel;
-	const order = wantedProvider ? [wantedProvider] : [...DECIDER_PROVIDER_PRECEDENCE];
-	for (const providerId of order) {
-		const model = findDeciderModel(registry, providerId);
-		if (!model) continue;
-		if (!providerConfigured(registry, providerId)) continue;
-		// The config-pin wins on the probe order: a configured candidate that is
-		// not the pinned model is skipped (the pin asked for a specific id).
-		if (wantedModel && model.id !== wantedModel) continue;
-		return { provider: providerId, model, classify: undefined as never };
-	}
-	return undefined;
+	return resolveDeciderCandidates(registry, config, availableProviders)[0];
+}
+
+/** Find one exact classifier id from the host registry (config pin path). */
+export function findPinnedDeciderModel(
+	registry: DeciderRegistry,
+	providerId: string,
+	modelId: string,
+): ClassifierModel<"typesafe-system-one"> | undefined {
+	const model = registry.findOfType?.("classifier", providerId, modelId) as { api?: string } | undefined;
+	if (!model || model.api !== DECIDER_API) return undefined;
+	return model as ClassifierModel<"typesafe-system-one">;
 }
 
 /** The classification question, byte-stable so prompt-cached replays compare. */
@@ -266,6 +301,45 @@ export const STANDARD_DEFAULT_LADDER: readonly string[] = [
 /** A default phase model: undefined means "resolve the unlimited ladder". */
 export type PhaseModelSetting = string | undefined;
 
+function resolveById(
+	find: (providerId: string, id: string) => Model<"openai-completions"> | undefined,
+	id: string,
+): Model<"openai-completions"> | undefined {
+	// Full provider/id form first, then the plain id on qdiv0.
+	if (id.includes("/")) {
+		const [providerId, ...rest] = id.split("/");
+		const model = find(providerId!, rest.join("/"));
+		if (model) return model;
+	}
+	return find("qdiv0", id);
+}
+
+function resolveDefaultLadder(
+	ladder: readonly string[],
+	find: (providerId: string, id: string) => Model<"openai-completions"> | undefined,
+): Model<"openai-completions"> {
+	for (const id of ladder) {
+		const model = resolveById(find, id);
+		if (model) return model;
+	}
+	throw new Error(
+		"[pi-qdiv0-unlimited] router default routing found no available unlimited model — the qdiv0 catalog is empty for this key; " +
+			"check the API key/membership or pin explicit router.routing targets in pi-qdiv0-config.json",
+	);
+}
+
+/** Resolve the strongest available credit-free default model. */
+export function resolveUnlimitedFallback(
+	find: (providerId: string, id: string) => Model<"openai-completions"> | undefined,
+): Model<"openai-completions"> {
+	return resolveDefaultLadder(COMPLEX_DEFAULT_LADDER, find);
+}
+
+/** Whether a model belongs to the credit-free unlimited tier. */
+export function isUnlimitedModel(model: Model<"openai-completions">): boolean {
+	return model.id.startsWith("unlimited:");
+}
+
 export function resolvePhaseModels(
 	config: ResolvedRouterConfig,
 	find: (providerId: string, id: string) => Model<"openai-completions"> | undefined,
@@ -277,20 +351,8 @@ export function resolvePhaseModels(
 	// rejects `pi-virtual` entries ("routed to ..., which is not a physical model",
 	// measured live 2026-12-10). The short-id/alias layer is retired (2026-12-15),
 	// so every catalog id is physical and find() can return nothing else.
-	const resolvePhysical = (found: Model<"openai-completions"> | undefined): Model<"openai-completions"> | undefined =>
-		found;
-	const resolveById = (id: string): Model<"openai-completions"> | undefined => {
-		// Full provider/id form first, then the plain id on qdiv0.
-		const slash = id.includes("/");
-		if (slash) {
-			const [providerId, ...rest] = id.split("/");
-			const model = resolvePhysical(find(providerId!, rest.join("/")));
-			if (model) return model;
-		}
-		return resolvePhysical(find("qdiv0", id));
-	};
 	const resolveExplicit = (id: string): Model<"openai-completions"> => {
-		const model = resolveById(id);
+		const model = resolveById(find, id);
 		if (!model) throw new Error(`[pi-qdiv0-unlimited] router routing target "${id}" is not in any catalog`);
 		return model;
 	};
@@ -299,19 +361,13 @@ export function resolvePhaseModels(
 	// already removed what the key cannot use, so this is tier-aware without
 	// the router knowing tiers. Missing ids continue down the ladder; only an
 	// empty ladder result throws.
-	const resolveDefault = (ladder: readonly string[]): Model<"openai-completions"> => {
-		for (const id of ladder) {
-			const model = resolveById(id);
-			if (model) return model;
-		}
-		throw new Error(
-			"[pi-qdiv0-unlimited] router default routing found no available unlimited model — the qdiv0 catalog is empty for this key; " +
-				"check the API key/membership or pin explicit router.routing targets in pi-qdiv0-config.json",
-		);
-	};
 	return {
-		complex: config.complexModel ? resolveExplicit(config.complexModel) : resolveDefault(COMPLEX_DEFAULT_LADDER),
-		standard: config.standardModel ? resolveExplicit(config.standardModel) : resolveDefault(STANDARD_DEFAULT_LADDER),
+		complex: config.complexModel
+			? resolveExplicit(config.complexModel)
+			: resolveDefaultLadder(COMPLEX_DEFAULT_LADDER, find),
+		standard: config.standardModel
+			? resolveExplicit(config.standardModel)
+			: resolveDefaultLadder(STANDARD_DEFAULT_LADDER, find),
 	};
 }
 

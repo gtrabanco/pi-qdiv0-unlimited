@@ -205,7 +205,7 @@ describe("public export (S19, S20)", () => {
 		// inkling-2-small and qwen4-35-max-context — + the
 		// subscription:cloudflare/clef-2 classifier row), the System One
 		// deciders the decision router resolves (classifier rows, never in
-		// /model), and public:clef-2 (the preferred decider, 2026-12-12 launch
+		// /model), and public:clef-2 (public-tier decider, 2026-12-12 launch
 		// also a classifier row) for 30 entries. The plan's
 		// embedding/whisper/image/audio rows are not chat models and stay out.
 		expect(CATALOG_IDS).toHaveLength(30);

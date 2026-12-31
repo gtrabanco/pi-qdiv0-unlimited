@@ -24,8 +24,10 @@
  *  3. Provider: `createNanCompatibleProvider` — the full defense chain
  *     (sanitizer → guards → classifier → admission → sidecars) around the
  *     lazy openai-completions streaming api, the live-merge fetchModels and
- *     the tier-aware filterModels. The decider classifiers
- *     (`typesafe-system-one`) ride the same provider registration.
+ *     the tier-aware filterModels. The core factory registers the generated
+ *     classifier catalog (`typesafe-system-one` System One deciders) and its
+ *     `classify` implementation; this package layers the core's platform
+ *     features plus its staged-attachment drain on the request path.
  *
  *  4. Decision router (`qdiv0/auto`): a virtual model (no-op on PI WEB hosts)
  *     recommended as the account default (`getDefaultModelId`, pi >= 1.11)
@@ -40,7 +42,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Provider, ProviderClassifier } from "@earendil-works/pi-ai";
+import type { Provider } from "@earendil-works/pi-ai";
 import {
 	activateProfile,
 	configureProviderAttribution,
@@ -48,12 +50,9 @@ import {
 	registerIdleWatchdog,
 	resolveProviderAttributionEnabled,
 	validateDefinition,
+	withQdiv0PlatformFeatures,
 } from "pi-provider-core";
 import { registerDebugCommand, registerSettingsCommand } from "pi-provider-core/pi";
-import { QDIV0_CATALOG_SOURCE, baselineClassifierModels } from "./qdiv0-catalog.ts";
-// 1.12.2 publishes the System One classifier resolver on the core root (the
-// same `PiAiLoaderHost` seam the local loader carried since issue #8).
-import { resolveTypesafeSystemOneApi } from "pi-provider-core";
 import { resolveRecommendedDefaultModel } from "./qdiv0-config.ts";
 import { QDIV0_PROFILE, installQdiv0Catalog } from "./qdiv0-catalog.ts";
 import { loadQdiv0Config } from "./qdiv0-config.ts";
@@ -62,6 +61,7 @@ import { registerQdiv0UsageCommand } from "./usage.ts";
 import { registerQdiv0AutoRouter } from "./auto-router.ts";
 import { isPiWebHost } from "./pi-web-host.ts";
 import { qdiv0MultimodalTools } from "./qdiv0-tool-defs.ts";
+import { withQdiv0StagedAttachments } from "./platform-features.ts";
 import { QDIV0_API_KEY_ENV } from "./api-key.ts";
 
 /**
@@ -98,24 +98,20 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 	const errors = validateDefinition(qdiv0Definition(config) as never);
 	if (errors.length > 0) throw new Error(`[pi-qdiv0-unlimited] invalid provider definition: ${errors.join("; ")}`);
 
-	const provider = await createNanCompatibleProvider({
+	const coreProvider = await createNanCompatibleProvider({
 		id: config.id,
 		name: config.name,
 		baseUrl: config.baseUrl,
 		envVars: config.envVars,
 	});
-
-	// The System One decider factory rides the same provider: pi serves
-	// classifier entries through getAllModels and dispatches `classify()` on
-	// `model.api`. The factory is resolved once at registration; a pi-ai
-	// instance without it leaves `classifiers` unset — the decider stays
-	// listed and the router falls back, never a startup failure.
-	const classifierFactory = (await resolveTypesafeSystemOneApi()) as (() => ProviderClassifier) | undefined;
-	if (classifierFactory && baselineClassifierModels(QDIV0_CATALOG_SOURCE).length > 0) {
-		(provider as Provider<"openai-completions"> & { classifiers?: Record<string, unknown> }).classifiers = {
-			"typesafe-system-one": classifierFactory(),
-		};
-	}
+	// pi-provider-core 1.12.2 registers the generated classifier catalog and
+	// the System One `classify` implementation on the provider itself, so the
+	// package layers only the request-path features: the core's platform tools
+	// and paranoid headers, plus this package's staged-attachment drain (the
+	// core publishes no producer for its own attachment queue).
+	const provider = withQdiv0StagedAttachments(
+		withQdiv0PlatformFeatures(coreProvider),
+	) as Provider<"openai-completions">;
 	// The account-default recommendation (pi >= 1.11 `Provider.getDefaultModelId`)
 	// rides as a post-construction override: the core factory composes the
 	// catalog; the recommendation is this package's product decision.

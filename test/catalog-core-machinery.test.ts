@@ -24,6 +24,9 @@ const SOURCE = {
 	baseUrl: "https://api.qdiv0.com/v1",
 } as const;
 
+beforeAll(activateQdiv0ProfileForTest);
+afterAll(deactivateQdiv0ProfileForTest);
+
 function jsonFetch(body: unknown, status = 200): typeof fetch {
 	return (async () =>
 		new Response(typeof body === "string" ? body : JSON.stringify(body), {

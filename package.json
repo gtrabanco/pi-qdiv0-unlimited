@@ -1,6 +1,6 @@
 {
 	"name": "pi-qdiv0-unlimited",
-	"version": "1.12.0",
+	"version": "1.12.1",
 	"description": "QDivZero (api.qdiv0.com) unlimited-tier model provider for pi — measured live catalog of the unlimited-tier models, short ids via virtual models, AI Credits reporting, paranoid mode and platform tools",
 	"keywords": [
 		"pi",

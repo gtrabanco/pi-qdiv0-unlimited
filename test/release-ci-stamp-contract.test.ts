@@ -73,7 +73,7 @@ describe("publish.yml stamp step", () => {
 		// The PR (fresh or reused) is merged by URL in this run; a failed
 		// open/merge is terminal because publishing from a working tree `main`
 		// lacks would desync the release invariant.
-		expect(step).toContain('gh pr merge "${PR_URL}" --merge');
+		expect(step).toContain('gh pr merge "${PR_URL}" --squash');
 		// A directly-pushed main under the ruleset can only come from an admin
 		// bypass, never from CI: no step pushes to the default branch.
 		expect(step).not.toContain("git push origin main");
@@ -84,7 +84,7 @@ describe("publish.yml stamp step", () => {
 		// bash -e (run: | implies -e via the default shell attributes) turns the
 		// first failing gh call into a non-zero step: assert the merge call is
 		// not softened with `|| true`, `|| :` or guarded if-continues.
-		const mergeLine = step.split("\n").find((line) => line.includes('gh pr merge "${PR_URL}" --merge'));
+		const mergeLine = step.split("\n").find((line) => line.includes('gh pr merge "${PR_URL}" --squash'));
 		expect(mergeLine).toBeDefined();
 		expect(mergeLine).not.toMatch(/\|\| (true|:)/);
 		expect(step).not.toContain("::warning::");
@@ -119,7 +119,7 @@ describe("publish.yml publish step", () => {
 		expect(step).toContain(
 			'gh pr create --head "release/revert-v${LOCAL_VERSION}-${GITHUB_SHA}" --base "${GITHUB_REF_NAME}"',
 		);
-		expect(step).toContain('gh pr merge "${RV_URL}" --merge');
+		expect(step).toContain('gh pr merge "${RV_URL}" --squash');
 		// Terminal: the run reports the revert and stops.
 		expect(step).toContain("::error::la publicación de v${LOCAL_VERSION} falló en npm");
 		expect(step).toContain("exit 1");

@@ -197,7 +197,7 @@ jobs:
             # a one-shot glitch must not kill the release.
             merged=0
             for attempt in 1 2 3 4 5; do
-              if gh pr merge "${PR_URL}" --merge; then merged=1; break; fi
+              if gh pr merge "${PR_URL}" --squash; then merged=1; break; fi
               sleep 5
             done
             if [ "$merged" != "1" ]; then
@@ -267,7 +267,7 @@ jobs:
               fi
               merged=0
               for attempt in 1 2 3 4 5; do
-                if gh pr merge "${RV_URL}" --merge; then merged=1; break; fi
+                if gh pr merge "${RV_URL}" --squash; then merged=1; break; fi
                 sleep 5
               done
               if [ "$merged" != "1" ]; then

@@ -573,7 +573,7 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"contextWindow 65536 from the live GET /v1/models row (context_length; capabilities decision+vision, no completion), measured 2026-12-12. maxTokens 65536 mirrors the context window: no max-token ceiling applies to a decision model (the protocol is POST /v1/systemone, not chat/completions). " +
 			"Tier public (pay-as-you-go): the live GET /v1/billing/subscriptions/credits (2026-12-12) ALSO carries subscription:cloudflare/clef-2 at input 220.8 / output 0 per Mtok; the public id's own credit spend MEASURED at ~246.6 credits per Mtok of input (0.036 credits for a 146-token decision) — above the pricing page's 220.8, so the measurement wins; catalog cost stays 0 because pi's estimate is USD, not credits — the credit rate renders through /qdiv0-usage. " +
 			"Vision declared from the live row's 'vision' capability; image input is probe-verified through the 2026-12-22 sweep above (images stay opt-in through the router, which sends none). " +
-			"Preferred qdiv0/auto decider with the plan's clef-flash as the execution-priced fallback (DECIDER_MODEL_CANDIDATES, src/decision-router.ts). " +
+			"Not the default decider since 2026-12-30: the plan order is subscription:cloudflare/clef-2 then subscription:cloudflare/clef-flash (DECIDER_MODEL_CANDIDATES, src/decision-router.ts); this public-tier id is used only when pinned through router.decider.model. The two Clef 2 ids are not paid the same way: subscription:cloudflare/clef-2 bills the plan's AI Credits, public:clef-2 is pay-as-you-go from the euro balance — a user can have plenty of credits and still not be covered for a public: model, so who wants to stay on their plan pins a subscription: id. " +
 			"A decision model does not chat: pi lists it under the classifier type and it is never selectable in /model.",
 	},
 
@@ -679,10 +679,10 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		maxTokens: 65_536,
 		type: "classifier",
 		note:
-			"The SAME Clef 2 model as public:clef-2 now served under the plan's credit pricing — the GET /v1/billing/subscriptions/credits model list carries subscription:cloudflare/clef-2 since the 2026-12-17 refresh (in 220.8 / out 0 per Mtok), so the tier moved from pay-as-you-go-only to plan credit-priced; the public row stays registered (it was measured 2026-12-12 and remains the preferred decider id, DECIDER_MODEL_ID in src/decision-router.ts). " +
+			"The SAME Clef 2 model as public:clef-2 now served under the plan's credit pricing — the GET /v1/billing/subscriptions/credits model list carries subscription:cloudflare/clef-2 since the 2026-12-17 refresh (in 220.8 / out 0 per Mtok), so the tier moved from pay-as-you-go-only to plan credit-priced; this subscription id is DECIDER_MODEL_ID in src/decision-router.ts and the default first decider (the public row stays registered, measured 2026-12-12, and is pin-only). " +
 			"Image limit MEASURED 2026-12-22 (bench/qdiv0-parameter-discovery/probe.ts classifier-images, maintainer's key): 32 red-PNG data URLs answered HTTP 200 (input_tokens 2283), 33 answered HTTP 400 'invalid decision request' — so inputLimits.images.maxPerRequest is 32 on this id too. " +
 			"Every capability value here mirrors the measured public:clef-2 entry: POST /v1/systemone with the native System One protocol (choice → confidence + probabilities; bool → wire 'noul'), contextWindow 65536 from the live GET /v1/models row, decision+vision capabilities, no completion — a decision model never receives chat/completions parameters. " +
-			"DECIDER note: the plan's clef-2 now bills through the monthly pool at 220.8 credits/Mtok of input, which may make the execution-priced clef-flash (~0.067 credits per 150 ms decision) the cheaper decider under load; candidate order is unchanged and pin-able via router.decider.model. " +
+			"DECIDER note: the plan's clef-2 bills through the monthly pool at 220.8 credits/Mtok of input, which may make the execution-priced clef-flash (~0.067 credits per 150 ms decision) the cheaper decider under load; the candidate order is subscription:cloudflare/clef-2 then subscription:cloudflare/clef-flash and both are pin-able via router.decider.model. " +
 			PLAN_CREDIT_COST_NOTE,
 	},
 

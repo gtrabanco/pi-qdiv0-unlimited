@@ -32,7 +32,13 @@ import {
 	qdiv0Json,
 	writeOutputBytes,
 } from "./qdiv0-tools.ts";
-import { activeParanoidMode } from "./privacy-mode.ts";
+import { activeParanoidMode, paranoidImagePolicy } from "./privacy-mode.ts";
+
+/** The slice of the tool-execution context the privacy gate asks through. */
+interface PrivacyAskContext {
+	hasUI?: boolean;
+	ui?: { confirm?: (title: string, message: string) => Promise<boolean> };
+}
 
 interface ToolErrorDetails {
 	error: true;
@@ -90,15 +96,34 @@ function errorResult(error: unknown): Qdiv0ToolResult {
 
 /**
  * Image/video requests do not carry `x-paranoid` (QDivZero masks only the
- * chat/responses endpoints — confirmed 2026-12-30, issue #43). Refuse before
- * the request rather than send the prompt/source image unmasked.
+ * chat/responses endpoints — confirmed 2026-12-30, issue #43). The policy is
+ * a warning with an ask: confirm through `ctx.ui.confirm`, and decline when
+ * the answer is no. `QDIV0_PARANOID_IMAGES=allow` skips the ask and sends;
+ * `block` skips the ask and refuses. Without a UI to ask, the default `ask`
+ * refuses (never sends unmasked by accident).
  */
-function privacyBlockedResult(): Qdiv0ToolResult | undefined {
+async function privacyBlockedResult(ctx: PrivacyAskContext | undefined): Promise<Qdiv0ToolResult | undefined> {
 	const mode = activeParanoidMode();
 	if (!mode) return undefined;
+	const policy = paranoidImagePolicy();
+	if (policy === "allow") return undefined;
+	const blocked = (): Qdiv0ToolResult =>
+		errorResult(
+			`QDivZero tool blocked: privacy mode (${mode}) is active, but QDivZero does not mask image or video requests — ` +
+				"the prompt and source image would be sent unmasked. Turn privacy mode off (/qdiv0-settings paranoid off or unset QDIV0_PARANOID) to use this tool.",
+		);
+	if (policy === "block") return blocked();
+	const confirm = ctx?.hasUI === true && typeof ctx.ui?.confirm === "function" ? ctx.ui.confirm : undefined;
+	if (!confirm) return blocked();
+	const proceed = await confirm(
+		"Privacy mode is on",
+		`QDivZero does not mask image or video requests — the prompt and source image would be sent unmasked. Send anyway? ` +
+			"(QDIV0_PARANOID_IMAGES=allow skips this question; block refuses without asking.)",
+	);
+	if (proceed) return undefined;
 	return errorResult(
-		`QDivZero tool blocked: privacy mode (${mode}) is active, but QDivZero does not mask image or video requests — ` +
-			"the prompt and source image would be sent unmasked. Turn privacy mode off (/qdiv0-settings paranoid off or unset QDIV0_PARANOID) to use this tool.",
+		`QDivZero tool cancelled: privacy mode (${mode}) is active and QDivZero does not mask image or video requests — ` +
+			"the prompt and source image would have been sent unmasked.",
 	);
 }
 
@@ -197,13 +222,13 @@ export function qdiv0MultimodalTools(): ToolDefinition[] {
 			name: "qdiv0_generate_image",
 			label: "QDivZero Image Generation",
 			description:
-				"Generate an image from a text prompt with H3 Image (QDivZero POST /v1/images/generations). Writes the image under QDIV0_OUTPUT_DIR (default ~/qdiv0-output) and returns the saved path and size. Measured 2026-12-12: 22.275 credits at 746k px (the pricing page tiers start at 20.047 for <=1,048,576 px) — call only when the user asks for an image. Blocked while privacy mode is active: QDivZero does not mask image/video requests.",
+				"Generate an image from a text prompt with H3 Image (QDivZero POST /v1/images/generations). Writes the image under QDIV0_OUTPUT_DIR (default ~/qdiv0-output) and returns the saved path and size. Measured 2026-12-12: 22.275 credits at 746k px (the pricing page tiers start at 20.047 for <=1,048,576 px) — call only when the user asks for an image. While privacy mode is active it warns and asks for confirmation (QDIV0_PARANOID_IMAGES=allow skips the ask; block refuses): QDivZero does not mask image/video requests.",
 			parameters: GENERATE_IMAGE_PARAMS,
 			exposure: "deferred",
 			annotations: { destructiveHint: false },
 			directCallError: qdiv0DirectCallError,
-			execute: async (_toolCallId, params: Static<typeof GENERATE_IMAGE_PARAMS>, signal, _onUpdate, _ctx) => {
-				const blocked = privacyBlockedResult();
+			execute: async (_toolCallId, params: Static<typeof GENERATE_IMAGE_PARAMS>, signal, _onUpdate, ctx) => {
+				const blocked = await privacyBlockedResult(ctx);
 				if (blocked) return blocked;
 				try {
 					const body: Record<string, unknown> = {
@@ -242,13 +267,13 @@ export function qdiv0MultimodalTools(): ToolDefinition[] {
 			name: "qdiv0_edit_image",
 			label: "QDivZero Image Edit",
 			description:
-				"Edit an existing image with H3 Image (QDivZero POST /v1/images/edits). The source file must be an absolute path (png/jpg/webp) inside this session's working directory. Writes the edited image under QDIV0_OUTPUT_DIR and returns the saved path. Measured 2026-12-12: 74.746 credits at 746k px (far above the pricing page tier's 24.417) — call only when the user asks for an edit. Blocked while privacy mode is active: QDivZero does not mask image/video requests.",
+				"Edit an existing image with H3 Image (QDivZero POST /v1/images/edits). The source file must be an absolute path (png/jpg/webp) inside this session's working directory. Writes the edited image under QDIV0_OUTPUT_DIR and returns the saved path. Measured 2026-12-12: 74.746 credits at 746k px (far above the pricing page tier's 24.417) — call only when the user asks for an edit. While privacy mode is active it warns and asks for confirmation (QDIV0_PARANOID_IMAGES=allow skips the ask; block refuses): QDivZero does not mask image/video requests.",
 			parameters: EDIT_IMAGE_PARAMS,
 			exposure: "deferred",
 			annotations: { destructiveHint: false },
 			directCallError: qdiv0DirectCallError,
-			execute: async (_toolCallId, params: Static<typeof EDIT_IMAGE_PARAMS>, signal, _onUpdate, _ctx) => {
-				const blocked = privacyBlockedResult();
+			execute: async (_toolCallId, params: Static<typeof EDIT_IMAGE_PARAMS>, signal, _onUpdate, ctx) => {
+				const blocked = await privacyBlockedResult(ctx);
 				if (blocked) return blocked;
 				try {
 					if (!isAbsolute(params.file)) throw new Error("file must be an absolute path");
@@ -291,13 +316,13 @@ export function qdiv0MultimodalTools(): ToolDefinition[] {
 			name: "qdiv0_generate_video",
 			label: "QDivZero Video Generation",
 			description:
-				"Generate a short video clip with H3 Lite (QDivZero POST /v1/videos), 4–15 seconds at 480p or 768p. Downloads the clip under QDIV0_OUTPUT_DIR and returns the saved path. Measured 2026-12-12: a 4 s 480p clip costs 63.889 credits (≈ 15.97/s, above the page's 11.5/s) — call only when the user explicitly asks for a video. Blocked while privacy mode is active: QDivZero does not mask image/video requests.",
+				"Generate a short video clip with H3 Lite (QDivZero POST /v1/videos), 4–15 seconds at 480p or 768p. Downloads the clip under QDIV0_OUTPUT_DIR and returns the saved path. Measured 2026-12-12: a 4 s 480p clip costs 63.889 credits (≈ 15.97/s, above the page's 11.5/s) — call only when the user explicitly asks for a video. While privacy mode is active it warns and asks for confirmation (QDIV0_PARANOID_IMAGES=allow skips the ask; block refuses): QDivZero does not mask image/video requests.",
 			parameters: GENERATE_VIDEO_PARAMS,
 			exposure: "deferred",
 			annotations: { destructiveHint: false },
 			directCallError: qdiv0DirectCallError,
-			execute: async (_toolCallId, params: Static<typeof GENERATE_VIDEO_PARAMS>, signal, _onUpdate, _ctx) => {
-				const blocked = privacyBlockedResult();
+			execute: async (_toolCallId, params: Static<typeof GENERATE_VIDEO_PARAMS>, signal, _onUpdate, ctx) => {
+				const blocked = await privacyBlockedResult(ctx);
 				if (blocked) return blocked;
 				try {
 					const body: Record<string, unknown> = {

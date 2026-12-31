@@ -1,7 +1,9 @@
 /**
  * Issue #43: privacy mode only protects chat. While it is on, qdiv0/auto must
- * not call the unmasked decider and the image/video tools must refuse before
- * sending text or images to endpoints QDivZero does not mask.
+ * not call the unmasked decider, and the image/video tools warn and ask for
+ * confirmation before sending text or images to endpoints QDivZero does not
+ * mask (QDIV0_PARANOID_IMAGES configures the policy; without a UI to ask the
+ * default refuses).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
@@ -37,6 +39,7 @@ afterAll(() => {
 
 beforeEach(() => {
 	delete process.env.QDIV0_PARANOID;
+	delete process.env.QDIV0_PARANOID_IMAGES;
 	delete process.env.QDIV0_WEB_SEARCH;
 	delete process.env.QDIV0_VECTOR_DB;
 });
@@ -125,6 +128,120 @@ describe("issue #43 privacy mode", () => {
 				expect(result.content[0]?.text).toContain("masked");
 			}
 			expect(networkCalls).toBe(0);
+		} finally {
+			(globalThis as { fetch: typeof fetch }).fetch = originalFetch;
+		}
+	});
+
+	test("with a UI, the default policy asks: accepted sends the image, declined cancels it", async () => {
+		const dir = workspace();
+		process.env.QDIV0_PARANOID = "mask";
+		process.env.QDIV0_API_KEY = "dummy";
+		process.env.QDIV0_OUTPUT_DIR = dir;
+
+		const originalFetch = globalThis.fetch;
+		const png = Buffer.from("iVBORw0KGgoAAAANSUhEUg==", "base64");
+		let networkCalls = 0;
+		(globalThis as { fetch: typeof fetch }).fetch = (async () => {
+			networkCalls += 1;
+			return new Response(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }), { status: 200 });
+		}) as unknown as typeof fetch;
+		try {
+			const asked: string[] = [];
+			const accepting = {
+				hasUI: true,
+				ui: {
+					confirm: async (_title: string, message: string) => {
+						asked.push(message);
+						return true;
+					},
+				},
+			};
+			const declined = {
+				hasUI: true,
+				ui: { confirm: async () => false },
+			};
+			for (const name of ["qdiv0_generate_image", "qdiv0_edit_image", "qdiv0_generate_video"]) {
+				const tool = registered.tools.get(name);
+				expect(tool).toBeDefined();
+				const params: Record<string, unknown> =
+					name === "qdiv0_generate_video" ? { prompt: "a cat", seconds: 4 } : { prompt: "a red square" };
+				if (name === "qdiv0_edit_image") {
+					const source = join(dir, "source.png");
+					writeFileSync(source, png);
+					params.file = source;
+				}
+				const refused = await tool.execute("call", params, new AbortController().signal, undefined, declined as never);
+				expect(refused.isError).toBe(true);
+				const accepted = await tool.execute(
+					"call",
+					params,
+					new AbortController().signal,
+					undefined,
+					accepting as never,
+				);
+				expect(accepted.isError).toBeFalsy();
+			}
+			expect(asked.length).toBe(3);
+			for (const message of asked) {
+				expect(message).toContain("does not mask");
+				expect(message).toContain("unmasked");
+			}
+			expect(networkCalls).toBe(3);
+		} finally {
+			(globalThis as { fetch: typeof fetch }).fetch = originalFetch;
+		}
+	});
+
+	test("QDIV0_PARANOID_IMAGES skips the ask: allow sends, block refuses without a prompt", async () => {
+		const dir = workspace();
+		process.env.QDIV0_PARANOID = "mask";
+		process.env.QDIV0_API_KEY = "dummy";
+		process.env.QDIV0_OUTPUT_DIR = dir;
+
+		const originalFetch = globalThis.fetch;
+		const png = Buffer.from("iVBORw0KGgoAAAANSUhEUg==", "base64");
+		let networkCalls = 0;
+		(globalThis as { fetch: typeof fetch }).fetch = (async () => {
+			networkCalls += 1;
+			return new Response(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }), { status: 200 });
+		}) as unknown as typeof fetch;
+		try {
+			let promptCount = 0;
+			const ui = {
+				hasUI: true,
+				ui: {
+					confirm: async () => {
+						promptCount += 1;
+						return true;
+					},
+				},
+			};
+			const tool = registered.tools.get("qdiv0_generate_image");
+			expect(tool).toBeDefined();
+
+			process.env.QDIV0_PARANOID_IMAGES = "allow";
+			const allowed = await tool.execute(
+				"call",
+				{ prompt: "a red square" },
+				new AbortController().signal,
+				undefined,
+				ui as never,
+			);
+			expect(allowed.isError).toBeFalsy();
+			expect(promptCount).toBe(0);
+
+			process.env.QDIV0_PARANOID_IMAGES = "block";
+			const blocked = await tool.execute(
+				"call",
+				{ prompt: "a red square" },
+				new AbortController().signal,
+				undefined,
+				ui as never,
+			);
+			expect(blocked.isError).toBe(true);
+			expect(promptCount).toBe(0);
+			expect(networkCalls).toBe(1);
 		} finally {
 			(globalThis as { fetch: typeof fetch }).fetch = originalFetch;
 		}

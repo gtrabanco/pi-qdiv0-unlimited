@@ -28,3 +28,18 @@ export function activeParanoidMode(): PrivacyMode | undefined {
 export function isPrivacyModeActive(): boolean {
 	return activeParanoidMode() !== undefined;
 }
+
+/**
+ * Policy for the image/video tools while privacy mode is active:
+ * - `ask` (default): warn and ask for confirmation through `ctx.ui.confirm`;
+ * - `allow`: skip the ask and send the request;
+ * - `block`: skip the ask and refuse.
+ * Configured with `QDIV0_PARANOID_IMAGES`.
+ */
+export type ParanoidImagePolicy = "ask" | "allow" | "block";
+
+export function paranoidImagePolicy(): ParanoidImagePolicy {
+	const raw = (process.env.QDIV0_PARANOID_IMAGES ?? "").trim().toLowerCase();
+	if (raw === "allow" || raw === "block" || raw === "ask") return raw;
+	return "ask";
+}

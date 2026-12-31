@@ -65,7 +65,8 @@ six `unlimited:*` chat models (five base + the pi LoRA adapter)
 PLUS the plan's 19 credit-priced `subscription:*` chat
 models PLUS the three System One deciders (clef-flash, clef-2 under both tier
 keys; the plan boundary is `GET /v1/billing/subscriptions/credits`'s model
-list; the only `public:*` row kept is clef-2, the measured preferred decider).
+list; the only `public:*` row kept is clef-2, the measured public Clef 2
+   decider, pin-only — the default decider order is the plan's subscription ids).
 The Qwen4 LoRA adapters `-hermes` and `-opencode` are excluded by owner
 decision (2026-12-17, reaffirmed 2026-12-22): they are other agents'
 specializations (Hermes Agent, OpenCode) and make no sense in a pi package —

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.1] - 2026-12-31
+
+### Fixed
+
+- Replace tsc with bun check --incremental for typechecking and add bun lint to the gates (pre-commit, pre-push, CI)
+- Adopt pi-provider-core 1.12.2 (issue #40 parity release): the dependency pin moves to ^1.12.2, the System One classifier resolver rides the core's published seam and the local pi-ai-loader retires, src/index.ts re-exports the shared-decider seam, and the two test corpora that read attribution without an active profile gain the profile-scope prelude — 259/0 holds (#40)
+- Restore platform features and qdiv0/auto decider routing on pi-provider-core 1.12.2; apply privacy mode to the unmasked surfaces (#43) — the image/video tools warn and ask for confirmation (QDIV0_PARANOID_IMAGES skips the ask) — and make qdiv0/auto plan-only, failure-fallthrough, same-model-skipping and never paid on fallback (#44) (#39)
+
 ## [1.12.0] - 2026-12-28
 
 ### Changed

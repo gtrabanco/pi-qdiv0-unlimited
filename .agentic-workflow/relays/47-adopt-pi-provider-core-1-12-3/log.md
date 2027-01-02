@@ -97,3 +97,10 @@
   /audit-pr https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/48`),
   `review-receipt verify --pr 48` exit 0 current. PR #48 OPEN, awaiting the
   owner's merge gate and merge. Handoff: none — the relay is complete.
+- 2026-01-02 — Correction (receipt scope base): the first receipt recorded
+  `--scope-base origin/main`; the scope digest bakes the base ref name, and
+  `verify` re-derives with `base: main` — so the digest never matched at any
+  newer head and the packet commits (non-affecting, but re-derived) read stale.
+  Re-emitted at the current head `26d7ed5` with `--scope-base main`; the packet
+  commit after it (`7250788`) left the receipt CURRENT (verified), and
+  `relay check` + `relay closeout` both PASS at the final head `7250788`.

@@ -119,6 +119,20 @@ The one fault is the pre-dispatch state both precedent relays (34, 40) recorded:
 - 2027-01-02 — Version decision (S3, per owner decision 2026-12-11): 1.12.3 is a core PATCH of the 1.12 line with no pi minor shipped between → repo PATCH at release time. This lane never bumps `package.json` version (owner rule); `bun run release` consumes the fragment.
 - Next: leg 2 = P2 close-out + the coherence review the triage's final duty names (push, PR `Closes #47` with the unit doc as verification record, /review-change receipt at the PR head, baton `Review:` line, `runner relay check` PASS, `State: Complete`). Final review PENDING — a fresh runner performs it, not this leg.
 
+### Review record (coherence review, compressed lane, leg 2)
+
+- **R1** — 2027-01-02, REVIEW-RAN · HEAD `08dc8b6` · cycle 1 — fused axes: code, security, verify, perf, brand (no web/UI surface → design/a11y/seo skipped); `unit-doc validate` ok; AC section hash `bec6fd4d…` unchanged from triage; `self-supervising-diff` clean on the branch diff (`findings: []`; the 21 `errors` are the stale workflow-repo surface inventory, same degraded state relays 34/40 recorded). Evidence rows AC1–AC5 re-run at `08dc8b6` and reproduced (pin/lockfile, 282/0 ×21, header `pi-qdiv0-unlimited@1.12.1` with the seam, 13/13 alias identity, README parity, full gate).
+- **F1** — 2027-01-02, folded at `08dc8b6` (verify): the branch was cut from local `main` (`0dd35be`), one commit ahead of `origin/main` (`47e34b5`) — it carried the issue #46 lane's `docs/LOGS.md` entry, unrelated to this unit. The branch was rebased onto `origin/main` (`47e34b5`), dropping the foreign commit; PR #48 now diffs only this lane's work.
+- **F2** — 2027-01-02, folded at `08dc8b6` (verify): `docs/fix/README.md` lacked the issue #47 row, so `unit-route` read the unit as `historical` (archived); the row landed (`in-progress`, settled `done` at the PR head) and the route reads live again.
+- **R2** — 2027-01-02, REVIEW-RAN · HEAD `08dc8b6` · delta re-review cycle 2 — F1–F2 re-verified at their cited locations (PR #48 diff = this lane only; `unit-route` reads `done`); gate green at the folded head (`bun test` 282/0 ×21 @ 1.5 s, check/typecheck ✓ 54, fmt ✓ 61, lint 0 errors, regen timestamp-only reverted); AC hash unchanged — verdict PASS.
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 2 material, 0 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
 
 ## References
 

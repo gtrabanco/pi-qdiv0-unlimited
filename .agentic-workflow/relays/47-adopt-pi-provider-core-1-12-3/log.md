@@ -65,3 +65,35 @@
   `Legs: 1 → 2 · Phase: P2` (fp 4b97269a at the measured edit; the fingerprint
   shifts with any packet write — the verdict is the contract); `relay budget`
   exit 0 PASS (656 est / 1200 ceiling). Handoff: leg 2.
+
+## Leg 2 (P2 close-out + fused coherence review) — relay complete
+
+- 2027-01-02 — Leg 2 ran on a fresh context (the review independence the
+  relay-runner rule requires). Chose the slice: the whole P2 close-out plus the
+  coherence review the triage's final duty names — push, PR, review, receipt,
+  baton/close-out.
+- Pushed the branch and opened PR #48 with `Closes #47` and the unit doc as the
+  verification record.
+- Fused coherence review at the PR head: axes code, security, verify, perf,
+  brand (no web/UI surface → design/a11y/seo skipped); `unit-doc validate` ok;
+  AC section hash `bec6fd4d…` unchanged; `self-supervising-diff` findings `[]`
+  (the 21 errors are the stale workflow-repo surface inventory, same degraded
+  state relays 34/40 recorded); every Evidence row AC1–AC5 re-run and
+  reproduced. Cycle 1 found 2 material findings, both folded:
+  - F1 (verify): the branch had been cut from local `main` (`0dd35be`), one
+    commit ahead of `origin/main` (`47e34b5`) — it carried the issue #46 lane's
+    unrelated `docs/LOGS.md` entry. Rebased onto `origin/main`, foreign commit
+    dropped; PR #48 now diffs only this lane's work (15 files).
+  - F2 (verify): `docs/fix/README.md` had no issue #47 row, so `unit-route`
+    read the unit `historical` (archived). Row landed, settled
+    `done · [#48]`; route live.
+  Cycle 2 delta re-review of the folded head `08dc8b6`: F1–F2 re-verified, gate
+  green, AC hash unchanged — REVIEW-VERDICT: PASS (2 material, 0 report-notes).
+- Close-out ladder: review record + fix-index settlement committed at `343c768`
+  (PR head); `review-receipt emit --pr 48 --head 343c768 --scope-base origin/main`
+  exit 0 — receipt current at 343c7683fedd213ea1d104cf23392e0754f72129 (scope
+  manifest recorded); baton `Review: receipt current at 343c768… · pr …/pull/48`,
+  `State: Complete`; `relay check` PASS, `relay closeout` PASS (`→ Next:
+  /audit-pr https://github.com/gtrabanco/pi-qdiv0-unlimited/pull/48`),
+  `review-receipt verify --pr 48` exit 0 current. PR #48 OPEN, awaiting the
+  owner's merge gate and merge. Handoff: none — the relay is complete.

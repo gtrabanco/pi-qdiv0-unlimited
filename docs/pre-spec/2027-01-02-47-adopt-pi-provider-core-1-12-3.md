@@ -1,0 +1,27 @@
+# Pre-spec — issue 47: adopt pi-provider-core 1.12.3 (parity release)
+
+## Checklist (elicitation-checklist@1 — `dependency` rows)
+
+| field | value | provenance | receipt |
+|---|---|---|---|
+| version-target | `pi-provider-core@^1.12.3` (published 2027-01-01T23:25:56.294Z, `dist-tags.latest = 1.12.3` — release-keyed to issue #47's title) | registry | `npm view pi-provider-core dist-tags.time` (2027-01-01); `package.json` line 69 (the pin the lane writes) |
+| reproducer | scratch tree at `git archive main` with the pin alone → gate 282 pass / **0 fail** / 21 files (no test corpus regression this release — the profile-free attribution reads 1.12.2 taught survive, nothing new throws on 1.12.3) | repository | scratch battery 2027-01-01: `bun test` 282/0 ×21 ~1.9–5.9 s; `check` ✓ 54 files; `fmt:check` ✓ 58; `lint` 0 errors |
+| expected-behaviour | exactly one consumer-visible value change: the X-Pi-Provider header version. Without `CoreProfile.packageVersion` the header reads the CORE manifest version (probe: `pi-qdiv0-unlimited@1.12.3` on 1.12.3, and `@1.12.2` on today's 1.12.2 — wrong on both while this package is 1.12.1); with `packageVersion: "<package version>"` it reads the package's own (probe: `pi-qdiv0-unlimited@1.12.1` with "1.12.1"). One line in `QDIV0_PROFILE` fixes it. All other published delta = renames with identity-true deprecated aliases (0 removals measured across the 405→418-name root) plus `./pi` now importing `@earendil-works/pi-coding-agent`/`pi-ai` at load and registering them via `registerHostPackages()` — a contract change only for plugin trees without host packages; this extension's `./pi` import rides pi's loader and the load test passes 3/3 on the pin | registry + repository | probes 2–5 below |
+| blast-radius | `src/` compiles untouched (scratch `bun run check` ✓ 54 files on the pin alone); 0 of 282 tests affected; catalog rows byte-stable (`generate-models` diff = timestamp rows only measured in scratch) | repository | scratch battery |
+| removal-cost | reversible: one lockfile revert + one line | repository | `rg '1\.12\.[23]' package.json bun.lock` (single pin) |
+| lane-collision | lane free: `docs/fix/` open rows none (34/40 merged); the one gitignored decisions.md of unshipped 46 survives untouched | repository | `ls docs/fix/`, `git status` clean except this unit's own files |
+| reversibility | done by reverting its own diff (pin + 1 src line + comments + README line + changeset) | repository | ≤ 9 files, each independently revertible |
+
+## Measured probe roster (2027-01-01, offline — no quota, no gateway calls)
+
+1. **Release state** — npm `dist-tags.latest = 1.12.3` (time 2027-01-01T23:25:56.294Z); package tarball 1.12.3 fetched (`npm pack`); 1.12.2/1.12.3 tarballs diffed.
+2. **Export delta measured at runtime** — the 1.12.3 root adds exactly 13 names, removes 0 (405→418 keys): the protocol rename family (`loadProfileConfig`, `parseProfileConfig`, `PROFILE_CONFIG_FILE`, `registerProfileAutoRouter`, `fetchOpenAICompatibleModels`, `createOpenAICompatibleProvider`, `OPENAI_COMPAT_API`, `OpenAIChatApi`, `isGenericBadRequest`, `parseCliVersion`, `withProfilePlatformFeatures`, `validateProviderImageSize`, `resolveProviderImageSize`, `CreateProviderImagesApiOptions`, `GatewayParanoidMode` as types) + `reportedPackageVersion()`. 16 d.ts differ; every legacy name (all 15 this package re-exports) stays as a documented `@deprecated` identity-true alias — measured `legacy122[k] === legacy123[k]` on factory identities and behavior-equivalence on loads (identical results through separate module instances).
+3. **Profile compat** — the QDIV0_PROFILE shape activates clean on 1.12.3 (packageVersion optional); `configFileName()` → `pi-qdiv0-config.json` both; `NO_ATTRIBUTION` env candidates byte-equal; sanitizer byte-equal on a sample payload; catalog type filter (`type!=="classifier"`) present in both.
+4. **packageVersion probe** — with `packageVersion: "1.12.1"`: header `pi-qdiv0-unlimited@1.12.1`, `reportedPackageVersion()` = profile's value via the catalog-seam read path void in bare context (undefined there, the extension's own manifest supplies it at runtime); blank → falls back to the core version (measured).
+5. **`./pi` clean-install contract** — bare `pi-provider-core@1.12.3` without `@earendil-works/*` refuses at `./pi` import (`Cannot find module '@earendil-works/pi-coding-agent'`), while 1.12.2's `./pi` loaded and registered commands without hosts (differential measured). With hosts present both load and `registerDebugCommand`/`registerSettingsCommand` work. That is the #51 fix (pi 1.12 jiti dynamic maps): the core moves host resolution into a static graph; this extension is unaffected because pi's loader maps its own packages when the extension loads (load test 3/3 on the pin).
+6. **Peers** — `pi-provider-core` peers unchanged: `@earendil-works/pi-ai`/`pi-coding-agent`/`pi-roam` `^1.11.0` optional both versions (npm view). No SDK bump (closed owner state, issue #33; the notice itself says no direct bump needed).
+7. **Scratch gate** — full `Verify before done` battery on the pin alone: all green (§ reproducer row).
+
+## Version decision (recorded before the ask-rules needed one)
+
+1.12.3 is a core PATCH of the 1.12 line (verified against pi 1.12; no pi minor shipped between) → repo PATCH per the owner decision 2026-12-11 (AGENTS.md version policy). Not asked, decided by the recorded policy.

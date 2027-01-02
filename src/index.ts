@@ -225,6 +225,13 @@ export {
  * (advanced consumers could import them from here before the adoption). The
  * live machinery lives in pi-provider-core; the names are re-exports, not
  * parallel implementations.
+ *
+ * 1.12.3 renamed the protocol family (the `Nan*`/`Qdiv0*` names became
+ * `OpenAICompatible*`/`Profile*` — e.g. `createNanCompatibleProvider` →
+ * `createOpenAICompatibleProvider`, `withQdiv0PlatformFeatures` →
+ * `withProfilePlatformFeatures`); the legacy names above ride the core's
+ * deprecated identity-true aliases (measured present and behavior-identical
+ * on the 1.12.3 root, issue #47) until a rename sweep adopts the new ones.
  */
 export {
 	createNanCompatibleProvider,

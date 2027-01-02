@@ -17,3 +17,4 @@
 - Pre-dispatch `relay check`: expected FAIL until leg 1's `## Leg 1` entry is
   appended when the leg actually runs (the #34/#40 precedent; never hand-edit a
   fake entry to force a pass).
+- 2027-01-02 — Leg 1 dispatched on transport: pi-web (auto: bridge present)

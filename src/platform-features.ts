@@ -3,7 +3,7 @@
  * features.
  *
  * Platform tools (web search / retrieval), paranoid headers and the core's
- * attachment drain are the core's (`withQdiv0PlatformFeatures` from
+ * attachment drain are the core's (`withProfilePlatformFeatures` from
  * pi-provider-core). This module owns only the one measured surface the core
  * publishes no producer for: the staged-attachment queue drained by
  * `qdiv0_attach_document` onto the LAST user message as gateway `file` parts
@@ -61,7 +61,7 @@ export function appendStagedAttachments(payload: unknown): { payload: unknown; f
 /**
  * Wrap a provider api so every request carries the staged attachments. The
  * wrapper stays passive when the stage is empty: no `onPayload` is installed,
- * so platform tools/headers keep riding the core's `withQdiv0PlatformFeatures`
+ * so platform tools/headers keep riding the core's `withProfilePlatformFeatures`
  * without interference.
  */
 export function withQdiv0StagedAttachments(api: ProviderStreams): ProviderStreams {

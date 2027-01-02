@@ -1,6 +1,6 @@
 /**
  * Provider registry for this package (issue #34): one entry, registered
- * through pi-provider-core's `createNanCompatibleProvider` — adding a provider
+ * through pi-provider-core's `createOpenAICompatibleProvider` — adding a provider
  * is one entry here plus its catalog data, never a second implementation file.
  */
 

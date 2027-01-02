@@ -10,7 +10,7 @@ import {
 	appendPlatformTools,
 	resolveParanoidHeaders,
 	resolvePlatformToolConfig,
-	withQdiv0PlatformFeatures,
+	withProfilePlatformFeatures,
 } from "pi-provider-core";
 
 beforeAll(activateQdiv0ProfileForTest);
@@ -126,7 +126,7 @@ describe("appendPlatformTools", () => {
 	});
 });
 
-describe("withQdiv0PlatformFeatures", () => {
+describe("withProfilePlatformFeatures", () => {
 	test("the default environment is a passthrough: no headers, no onPayload", async () => {
 		const seen: Array<Record<string, unknown>> = [];
 		const api = {
@@ -135,7 +135,7 @@ describe("withQdiv0PlatformFeatures", () => {
 			},
 			streamSimple: async () => undefined,
 		};
-		const wrapped = withQdiv0PlatformFeatures(api as never);
+		const wrapped = withProfilePlatformFeatures(api as never);
 		await wrapped.stream({} as never, {} as never, { temperature: 0.5 });
 		expect(seen[0]?.temperature).toBe(0.5);
 		expect(seen[0]).not.toHaveProperty("headers");
@@ -155,7 +155,7 @@ describe("withQdiv0PlatformFeatures", () => {
 				},
 				streamSimple: async () => undefined,
 			};
-			const wrapped = withQdiv0PlatformFeatures(api as never);
+			const wrapped = withProfilePlatformFeatures(api as never);
 			await wrapped.stream({} as never, {} as never, {
 				headers: { "x-user": "u" },
 			});

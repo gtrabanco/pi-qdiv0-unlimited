@@ -5,7 +5,7 @@
  * The core owns the parametric menu framework, the config-file store and the
  * option vocabulary (`web_search`, `vector_db`, `paranoid`, `vector_top_k`,
  * `vector_allow_write`, `admission`); the platform resolvers ride the same
- * config through the core's `withQdiv0PlatformFeatures`. The names stay
+ * config through the core's `withProfilePlatformFeatures`. The names stay
  * exported here so the command's tests keep one import source.
  */
 

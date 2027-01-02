@@ -21,7 +21,7 @@
  *     over it on network refreshes, and the core's read-time overlay re-applies
  *     the generated data on every read.
  *
- *  3. Provider: `createNanCompatibleProvider` — the full defense chain
+ *  3. Provider: `createOpenAICompatibleProvider` — the full defense chain
  *     (sanitizer → guards → classifier → admission → sidecars) around the
  *     lazy openai-completions streaming api, the live-merge fetchModels and
  *     the tier-aware filterModels. The core factory registers the generated
@@ -46,11 +46,11 @@ import type { Provider } from "@earendil-works/pi-ai";
 import {
 	activateProfile,
 	configureProviderAttribution,
-	createNanCompatibleProvider,
+	createOpenAICompatibleProvider,
 	registerIdleWatchdog,
 	resolveProviderAttributionEnabled,
 	validateDefinition,
-	withQdiv0PlatformFeatures,
+	withProfilePlatformFeatures,
 } from "pi-provider-core";
 import { registerDebugCommand, registerSettingsCommand } from "pi-provider-core/pi";
 import { resolveRecommendedDefaultModel } from "./qdiv0-config.ts";
@@ -98,7 +98,7 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 	const errors = validateDefinition(qdiv0Definition(config) as never);
 	if (errors.length > 0) throw new Error(`[pi-qdiv0-unlimited] invalid provider definition: ${errors.join("; ")}`);
 
-	const coreProvider = await createNanCompatibleProvider({
+	const coreProvider = await createOpenAICompatibleProvider({
 		id: config.id,
 		name: config.name,
 		baseUrl: config.baseUrl,
@@ -110,7 +110,7 @@ async function registerProvider(pi: ExtensionAPI, config: ProviderConfig): Promi
 	// and paranoid headers, plus this package's staged-attachment drain (the
 	// core publishes no producer for its own attachment queue).
 	const provider = withQdiv0StagedAttachments(
-		withQdiv0PlatformFeatures(coreProvider),
+		withProfilePlatformFeatures(coreProvider),
 	) as Provider<"openai-completions">;
 	// The account-default recommendation (pi >= 1.11 `Provider.getDefaultModelId`)
 	// rides as a post-construction override: the core factory composes the
@@ -226,15 +226,11 @@ export {
  * live machinery lives in pi-provider-core; the names are re-exports, not
  * parallel implementations.
  *
- * 1.12.3 renamed the protocol family (the `Nan*`/`Qdiv0*` names became
- * `OpenAICompatible*`/`Profile*` — e.g. `createNanCompatibleProvider` →
- * `createOpenAICompatibleProvider`, `withQdiv0PlatformFeatures` →
- * `withProfilePlatformFeatures`); the legacy names above ride the core's
- * deprecated identity-true aliases (measured present and behavior-identical
- * on the 1.12.3 root, issue #47) until a rename sweep adopts the new ones.
+ * `createNanCompatibleProvider` is this package's name for the core's
+ * `createOpenAICompatibleProvider`.
  */
 export {
-	createNanCompatibleProvider,
+	createOpenAICompatibleProvider as createNanCompatibleProvider,
 	composeDefenseChain,
 	wrapApiForStrictSanitization,
 	sanitizeOpenAICompatPayload,

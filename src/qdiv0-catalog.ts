@@ -24,6 +24,7 @@
  *   deciders): decision models never ride /chat/completions.
  */
 
+import { readFileSync } from "node:fs";
 import {
 	type CatalogAccess,
 	type CatalogSource,
@@ -38,12 +39,32 @@ import { GENERATED_CATALOG_META, QDIV0_GENERATED_MODELS } from "../scripts/model
 export type { Qdiv0GeneratedEntry };
 
 /**
+ * The package's own manifest version — the 1.12.3 `packageVersion` seam: the
+ * X-Pi-Provider header, the debug report's `versions.provider` and the
+ * `--report` drafts name THIS package (`pi-qdiv0-unlimited@<version>`), not
+ * the core. Read once at load from the manifest beside `src/`; an unreadable
+ * manifest degrades to `undefined` and the core falls back to its own version
+ * — attribution never breaks a load or a request (the core's contract).
+ */
+const PACKAGE_VERSION: string | undefined = (() => {
+	try {
+		const manifest: unknown = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
+		const version = (manifest as { version?: unknown }).version;
+		return typeof version === "string" ? version : undefined;
+	} catch {
+		return undefined;
+	}
+})();
+
+/**
  * The CoreProfile for this provider — the core's single parameter surface,
  * installed once by `activateProfile` at extension load. Every env family
  * (`QDIV0_*`, with `PI_CORE_*` aliases), sidecar name, settings file and log
- * tag resolves through it. `signals.genericBadRequest` is a measurement, not
- * a default: the gateway's over-capacity 400 body (probe 2026-12-09, 3/3 at
- * ~280k tokens). The cold-jump signal is the core's own constant.
+ * tag resolves through it; `packageVersion` (the 1.12.3 seam) reports this
+ * package's own manifest version in the attribution header. `signals.genericBadRequest`
+ * is a measurement, not a default: the gateway's over-capacity 400 body
+ * (probe 2026-12-09, 3/3 at ~280k tokens). The cold-jump signal is the core's
+ * own constant.
  */
 export const QDIV0_PROFILE: CoreProfile = {
 	id: "qdiv0",
@@ -54,6 +75,7 @@ export const QDIV0_PROFILE: CoreProfile = {
 	settingsFile: "pi-qdiv0-config.json",
 	defaultBaseUrl: "https://api.qdiv0.com/v1",
 	packageName: "pi-qdiv0-unlimited",
+	packageVersion: PACKAGE_VERSION,
 	signals: {
 		genericBadRequest: "GPU selection or capacity is unavailable.",
 	},
